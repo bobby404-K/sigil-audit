@@ -18,6 +18,9 @@ sigil-report-*.json
 !examples/famous-hacks/**/sigil-report-*.md
 !examples/famous-hacks/**/sigil-report-*.json
 *.tsbuildinfo
+# Next.js writes a stray tsconfig.json to ./web/ at the repo root during
+# typecheck — phantom artifact, ignore it
+/web/
 # Internal working notes (submission drafts, demo scripts, pitch math).
 # Stays on disk locally; never pushed to GitHub.
 private/
