@@ -8,12 +8,16 @@
   "repository": {
     "type": "git",
     "url": "git+https://github.com/deranalabs/sigil-audit.git",
-    "directory": "cli"
+    "directory": "packages/cli"
   },
   "bugs": {
     "url": "https://github.com/deranalabs/sigil-audit/issues"
   },
   "author": "Sigil contributors",
+  "publishConfig": {
+    "access": "public"
+  },
+  "funding": "https://github.com/sponsors/deranalabs",
   "bin": {
     "sigil": "./dist/bin/sigil.js"
   },
@@ -30,7 +34,8 @@
     "scan": "tsx src/bin/sigil.ts scan",
     "clean": "rm -rf dist",
     "typecheck": "tsc",
-    "test": "node --import tsx --test test/*.test.ts"
+    "test": "node --import tsx --test test/*.test.ts",
+    "prepublishOnly": "pnpm clean && pnpm build && pnpm test"
   },
   "keywords": [
     "audit",

@@ -3,9 +3,10 @@
 > **A sigil for every smart contract.**
 > AI-powered, multi-agent smart contract auditor. Open source. Powered by Xiaomi MiMo.
 
+[![npm version](https://img.shields.io/npm/v/sigil.svg)](https://www.npmjs.com/package/sigil)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
+[![CI](https://github.com/deranalabs/sigil-audit/actions/workflows/ci.yml/badge.svg)](https://github.com/deranalabs/sigil-audit/actions/workflows/ci.yml)
 [![Powered by Xiaomi MiMo](https://img.shields.io/badge/Powered%20by-Xiaomi%20MiMo-orange)](https://mimo.xiaomi.com/)
-[![Status: alpha](https://img.shields.io/badge/status-alpha-red)](#status)
 
 Sigil runs **three specialized reasoning agents per file** — vulnerability,
 gas, and best-practices — plus a synthesizer that aggregates their findings
@@ -86,6 +87,10 @@ You'll see something like:
 
 Plus a Markdown report and a JSON archive saved to `./.sigil/`.
 
+Want to see Sigil catch real-world bugs? Run it on the
+[famous-hacks demo](./examples/famous-hacks) — Solidity ports of the
+Curve, Wormhole, and Nomad incidents (~$588M lost between them).
+
 ---
 
 ## 🪐 Distribution layers
@@ -145,9 +150,9 @@ See [`docs/ROADMAP.md`](./docs/ROADMAP.md) for the day-by-day plan.
 | D2  Audit pipeline e2e          | ✅ done |
 | D3  Output renderers + tests    | ✅ done |
 | D4  Web dashboard + skills      | ✅ done |
-| D5  GitHub Action template      | ⬜ pending |
+| D5  GitHub Action / CI          | ✅ done |
 | D6  Demo material (famous hacks)| ✅ done |
-| D7  Polish + Xiaomi submission  | ⬜ pending |
+| D7  Polish + Xiaomi submission  | 🔄 in progress |
 
 ---
 

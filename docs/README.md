@@ -30,12 +30,10 @@ If you read all 6 docs in order, you will fully understand:
 
 - **Name:** Sigil
 - **Tagline:** *"A sigil for every smart contract."*
-- **Domain (planned):** sigil.audit (also sigil.dev)
 - **npm package:** `sigil`
 - **License:** MIT
 - **Stack:** TypeScript · Node 18+ · pnpm · Next.js · Vercel KV
 - **Powered by:** Xiaomi MiMo
-- **Status:** D0 (architecture complete, code scaffold partial)
 
 ---
 
@@ -44,32 +42,33 @@ If you read all 6 docs in order, you will fully understand:
 An **open-source, multi-chain smart contract auditor** packaged as:
 
 1. A **CLI** (`npx sigil scan ./contracts`) — primary product
-2. A **Web dashboard** at `sigil.audit` — for shareable report URLs
-3. A **GitHub Action** — for CI/CD-driven audits on every PR
+2. A **Web dashboard** for shareable report URLs (Next.js)
+3. **Skill wrappers** for Cursor and Claude Code, plus a universal
+   `AGENTS.md` integration spec for any other agent
 
-The MVP supports **Solidity / EVM only**. Anchor (Solana) and Move (Sui/Aptos)
-are roadmap items.
+The MVP supports **Solidity / EVM only**. Anchor (Solana) and Move
+(Sui/Aptos) are roadmap items.
 
 The audit engine runs **3 independent passes** per file:
 - `vulnerability` (security bugs)
 - `gas` (gas optimization)
 - `best-practices` (code quality)
 
-Each pass is its own MiMo-Pro chat call, focused on one concern. This produces
-deeper findings than a single-pass approach and is the core mechanism that
-justifies high token consumption — see TOKEN-BUDGET.md.
+Each pass is its own MiMo chat call, focused on one concern. This
+produces deeper findings than a single-pass approach and is the core
+mechanism that justifies high token consumption — see TOKEN-BUDGET.md.
 
 ---
 
 ## What Sigil is NOT
 
-- ❌ A replacement for professional security audits
-- ❌ A formal verification tool
-- ❌ A "fully autonomous AI agent" — we are a CLI tool
-- ❌ A SaaS with logins (MVP is auth-less, public-by-URL)
+- A replacement for professional security audits
+- A formal verification tool
+- A fully autonomous AI agent (it is a CLI tool)
+- A SaaS with logins (the web dashboard is auth-less, public-by-URL)
 
-The README and every report footer will explicitly say: *"Always pair AI audits
-with manual review and formal verification for production deployments."*
+The README and every report footer says: *"Always pair AI audits with
+manual review and formal verification for production deployments."*
 
 ---
 
@@ -77,48 +76,21 @@ with manual review and formal verification for production deployments."*
 
 ```
 sigil/
-├── docs/                  # ← you are here
-│   ├── README.md          # this file
-│   ├── ARCHITECTURE.md
-│   ├── DECISIONS.md
-│   ├── ROADMAP.md
-│   ├── PROMPT-ENGINEERING.md
-│   ├── TOKEN-BUDGET.md
-│   └── RISKS.md
-├── cli/                   # @sigil/cli — published to npm
-├── web/                   # @sigil/web — Next.js dashboard
-├── action/                # GitHub Action wrapper
-└── examples/              # sample contracts + famous hacks
+├── docs/              # ← you are here (design + decision docs)
+├── packages/
+│   ├── cli/           # `sigil` — published to npm
+│   └── web/           # Next.js dashboard
+├── skills/            # Cursor + Claude Code wrappers
+└── examples/
+    ├── vulnerable/    # synthetic broken fixtures
+    └── famous-hacks/  # Curve / Wormhole / Nomad recreations + reports
 ```
 
 ---
 
-## Status of code scaffolding (as of D0)
+## Conventions for contributors
 
-| Module | State |
-|---|---|
-| Workspace root (`package.json`, `pnpm-workspace.yaml`, `.gitignore`) | ✅ done |
-| `cli/package.json` + `tsconfig.json` + deps installed | ✅ done |
-| `cli/src/types.ts` | ✅ written, may revise after review |
-| `cli/src/mimo/client.ts` | ✅ written (real + mock), may revise after review |
-| `cli/src/parsers/solidity.ts` | ✅ written, may revise after review |
-| `cli/src/audit/prompts.ts` | ✅ written, may revise after review |
-| `cli/src/audit/auditor.ts` | ✅ written, may revise after review |
-| `cli/src/output/{terminal,markdown,json}.ts` | ⬜ pending review |
-| `cli/src/commands/scan.ts` | ⬜ pending review |
-| `cli/src/cli.ts` + `bin/sigil.ts` | ⬜ pending review |
-| `examples/vulnerable/*.sol` | ⬜ pending review |
-| `web/` Next.js app | ⬜ pending review |
-| `action/` GitHub Action | ⬜ pending review |
-
-After the docs are reviewed and approved, we resume scaffolding. Any
-significant change to design requires editing the relevant doc *first*.
-
----
-
-## Conventions for contributors (and future-self)
-
-1. **Every architectural change starts with a doc edit, not a code change.**
+1. Every architectural change starts with a doc edit, not a code change.
 2. Each ADR (in DECISIONS.md) gets a number; never reuse one even if rescinded.
 3. Update ROADMAP.md as tasks complete — keep it as the source of truth.
 4. When in doubt about scope, default to *deferring* to V1+ rather than expanding MVP.
