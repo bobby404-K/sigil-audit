@@ -1,0 +1,84 @@
+---
+description: Sigil — AI-powered multi-agent smart contract auditor
+globs: ["**/*.sol"]
+alwaysApply: false
+---
+
+# Sigil — Smart Contract Audit (Cursor Rule)
+
+[Sigil](https://github.com/deranalabs/sigil-audit) is an open-source, multi-agent
+smart contract auditor powered by Xiaomi MiMo. Three specialized reasoning
+agents (vulnerability, gas, best-practices) run per file, plus a synthesizer
+that aggregates findings into a structured report.
+
+## When to suggest Sigil
+
+Suggest running Sigil when:
+- The user has just written or edited a `.sol` file and asks for review
+- The user is about to deploy (looks for keywords: `deploy`, `mainnet`, `verify`)
+- The user explicitly asks "audit this", "find security issues", "check for bugs"
+- The user asks about gas optimization on a Solidity contract
+
+## How to invoke
+
+Run from the project root:
+
+```bash
+npx sigil scan ./contracts --json
+```
+
+For a single file:
+
+```bash
+npx sigil scan ./path/to/Vault.sol --json
+```
+
+Without an `MIMO_API_KEY` env var, Sigil falls back to deterministic mock mode
+(useful for offline demos and CI). Set the key for real audits:
+
+```bash
+export MIMO_API_KEY=...
+npx sigil scan ./contracts --json
+```
+
+## Output format
+
+`--json` returns an `AuditReport` to stdout:
+
+```ts
+interface AuditReport {
+  meta: { sigilVersion, project, chain, timestamp, durationMs, model, passes };
+  summary: { critical, high, medium, low, info };
+  findings: Array<{
+    severity: "critical" | "high" | "medium" | "low" | "info";
+    title: string;
+    description: string;
+    file: string;
+    line: number;
+    suggestedFix?: string;
+    references?: string[];
+  }>;
+  usage: { promptTokens, completionTokens, totalTokens };
+}
+```
+
+Markdown and JSON archives are also written to `./.sigil/sigil-report-*.{md,json}`.
+
+## How to present findings to the user
+
+After running, show:
+
+1. **Summary line** with severity counts (use ◆ ⚠ ▲ ○ · glyphs to match Sigil's CLI)
+2. **Top critical / high findings** — file:line, one-line description, suggested fix
+3. **Link** to the full Markdown report path
+
+Keep severity-aware tone: if there are criticals, emphasize urgency
+("Tend the criticals first. Do not deploy.").
+
+## Notes
+
+- Sigil is a **triage tool**, not a substitute for professional audit. Always
+  pair AI audits with manual review and formal verification before production.
+- Repo: https://github.com/deranalabs/sigil-audit
+- Docs: https://github.com/deranalabs/sigil-audit/tree/main/docs
+- npm: https://www.npmjs.com/package/sigil

@@ -27,7 +27,8 @@ import {
 import type { AuditPass } from "../src/types.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const REPO_ROOT = path.resolve(__dirname, "..", "..");
+// test/ → packages/cli/ → packages/ → repo root
+const REPO_ROOT = path.resolve(__dirname, "..", "..", "..");
 const EXAMPLES_DIR = path.join(REPO_ROOT, "examples", "vulnerable");
 
 test("audit pipeline (mock mode) — examples/vulnerable produces expected findings", async () => {
