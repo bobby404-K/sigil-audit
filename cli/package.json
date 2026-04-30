@@ -25,11 +25,12 @@
     "LICENSE"
   ],
   "scripts": {
-    "build": "tsc",
+    "build": "tsc -p tsconfig.build.json",
     "dev": "tsx src/bin/sigil.ts",
     "scan": "tsx src/bin/sigil.ts scan",
     "clean": "rm -rf dist",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc",
+    "test": "node --import tsx --test test/*.test.ts"
   },
   "keywords": [
     "audit",

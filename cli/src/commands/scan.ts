@@ -17,7 +17,13 @@ import { detectChain } from "../parsers/chainDetect.js";
 import { log } from "../utils/logger.js";
 import { MimoClient } from "../mimo/client.js";
 import { Auditor, type ProgressEvent } from "../audit/auditor.js";
-import { printSummary, printFindings, printOutro } from "../output/findings.js";
+import {
+  printSummary,
+  printFindings,
+  printOutro,
+  writeMarkdownReport,
+  writeJsonReport,
+} from "../output/index.js";
 import type { AuditPass, AuditReport } from "../types.js";
 
 export interface ScanCommandOptions {
@@ -126,6 +132,29 @@ export async function scanCommand(
 
   printSummary(report, baseCwd);
   printFindings(report, baseCwd);
+
+  // Persist Markdown + JSON to outDir (always — independent of --json stdout flag).
+  // Wizard mode also gets these files; that's part of the value of using Sigil.
+  let mdPath: string | undefined;
+  let jsonPath: string | undefined;
+  try {
+    [mdPath, jsonPath] = await Promise.all([
+      writeMarkdownReport(report, outDir, baseCwd),
+      writeJsonReport(report, outDir),
+    ]);
+  } catch (err) {
+    log.warn(`Could not write report files: ${(err as Error).message}`);
+  }
+
+  if (mdPath && jsonPath && !options.silent) {
+    log.dim("");
+    log.dim(`  ${chalk.green("✓")} Saved ${chalk.underline(path.relative(baseCwd, mdPath))}`);
+    log.dim(`  ${chalk.green("✓")} Saved ${chalk.underline(path.relative(baseCwd, jsonPath))}`);
+  } else if (mdPath && jsonPath && options.silent) {
+    log.dim("");
+    log.dim(`  ${chalk.green("✓")} ${path.relative(baseCwd, mdPath)}`);
+    log.dim(`  ${chalk.green("✓")} ${path.relative(baseCwd, jsonPath)}`);
+  }
 
   // Wizard prints its own outro (severity-aware). Script mode prints here.
   if (!options.silent) {
