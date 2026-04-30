@@ -1,53 +1,37 @@
 # ◈ Sigil
 
 > **A sigil for every smart contract.**
-> AI-powered, multi-agent smart contract auditor. Open source. Powered by Xiaomi MiMo.
+> AI-powered smart contract auditor. Open source.
 
 [![npm version](https://img.shields.io/npm/v/sigil.svg)](https://www.npmjs.com/package/sigil)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![CI](https://github.com/deranalabs/sigil-audit/actions/workflows/ci.yml/badge.svg)](https://github.com/deranalabs/sigil-audit/actions/workflows/ci.yml)
 [![Powered by Xiaomi MiMo](https://img.shields.io/badge/Powered%20by-Xiaomi%20MiMo-orange)](https://mimo.xiaomi.com/)
 
-Sigil runs **three specialized reasoning agents per file** — vulnerability,
-gas, and best-practices — plus a synthesizer that aggregates their findings
-into a structured report. Triage your contracts in seconds, not weeks.
+Sigil runs three specialized reasoning passes over every Solidity file —
+**vulnerability**, **gas**, and **best-practices** — plus a synthesizer
+that aggregates findings into a structured report. Triage your contracts
+in seconds, not weeks.
 
-> ⚠ **Sigil is a triage tool, not a substitute for professional audit.**
-> Always pair AI audits with manual review and formal verification for production.
-
----
-
-## ⚡ Install
-
-### npm
-
-```bash
-npm i -g sigil
-# or
-pnpm add -g sigil
-```
-
-Run with:
-
-```bash
-sigil scan ./contracts        # audit a directory
-sigil                         # interactive ritual mode
-```
-
-### As an AI agent skill
-
-If you use **Cursor** or **Claude Code**, drop a [skill wrapper](./skills)
-into your config and the agent will invoke Sigil automatically when you
-work on Solidity contracts.
-
-For **any other agent** (Cline, Hermes Agent, OpenClaw, Devin, Aider,
-Windsurf, custom), paste [`docs/AGENTS.md`](./docs/AGENTS.md) into your
-agent's system prompt or project context file. One canonical guide,
-works everywhere.
+> ⚠ Sigil is a **triage tool**, not a substitute for professional audit.
+> Always pair AI audits with manual review and formal verification before
+> production deployment.
 
 ---
 
-## ⚡ Quick try
+## Install
+
+```bash
+npm i -g sigil      # or: pnpm add -g sigil
+```
+
+Or run without installing:
+
+```bash
+npx sigil scan ./contracts
+```
+
+## Quick try
 
 ```bash
 git clone https://github.com/deranalabs/sigil-audit.git
@@ -59,7 +43,7 @@ pnpm dev scan ./examples/vulnerable
 You'll see something like:
 
 ```
-◈ Sigil v0.1.0-alpha.1
+◈ Sigil v0.1.0
   ./examples/vulnerable
 
   Files found:  3 Solidity files
@@ -85,102 +69,115 @@ You'll see something like:
     Tend the criticals first. Do not deploy.
 ```
 
-Plus a Markdown report and a JSON archive saved to `./.sigil/`.
+A Markdown report and JSON archive are saved to `./.sigil/`.
 
-Want to see Sigil catch real-world bugs? Run it on the
-[famous-hacks demo](./examples/famous-hacks) — Solidity ports of the
-Curve, Wormhole, and Nomad incidents (~$588M lost between them).
-
----
-
-## 🪐 Distribution layers
-
-```
-┌─────────────────────────────────────────────────────────────────┐
-│  PRIMARY     npm package — the actual executor                  │
-│              packages/cli  ·  npx sigil scan ./contracts        │
-├─────────────────────────────────────────────────────────────────┤
-│  AGENT       Skill wrappers (Cursor, Claude Code) + universal   │
-│  INTEGRATION docs/AGENTS.md for any other agent                 │
-├─────────────────────────────────────────────────────────────────┤
-│  WEB         Next.js dashboard for shareable reports            │
-│              packages/web  ·  --share flag uploads to web API   │
-└─────────────────────────────────────────────────────────────────┘
-```
+Without `MIMO_API_KEY`, Sigil runs in deterministic **mock mode** —
+useful for offline demos and CI. Set `MIMO_API_KEY` for real audits.
 
 ---
 
-## 📦 Repo layout
+## Famous hacks demo
+
+Run Sigil against Solidity ports of three of DeFi's most expensive bugs:
+
+| Hack | Year | Loss | Bug class |
+|---|---|---|---|
+| [Curve pools](./examples/famous-hacks/curve-reentrancy)   | 2023 | ~$73M  | Cross-function reentrancy |
+| [Wormhole bridge](./examples/famous-hacks/wormhole-bridge) | 2022 | ~$325M | Missing signature verification |
+| [Nomad bridge](./examples/famous-hacks/nomad-bridge)       | 2022 | ~$190M | Trivially-true require + unguarded init |
+
+```bash
+pnpm dev scan ./examples/famous-hacks/wormhole-bridge
+```
+
+Reports for each are committed in `.sigil/` alongside the contracts —
+see [`examples/famous-hacks/`](./examples/famous-hacks).
+
+---
+
+## With AI agents
+
+Sigil ships native skill wrappers for two coding agents, plus a
+universal integration spec for everything else.
+
+| Tool | Path | Install |
+|---|---|---|
+| Cursor       | [`skills/cursor/sigil.mdc`](./skills/cursor/sigil.mdc) | Copy to `.cursor/rules/sigil.mdc` |
+| Claude Code  | [`skills/claude-code/sigil.md`](./skills/claude-code/sigil.md) | Append to `CLAUDE.md` or save as `.claude/commands/audit.md` |
+| Anything else | [`docs/AGENTS.md`](./docs/AGENTS.md) | Paste into your agent's system prompt or project context |
+
+When the wrapper is installed, the agent will suggest running Sigil
+automatically while you edit `.sol` files.
+
+---
+
+## How it works
+
+1. **Parse.** Sigil walks each input directory, collects Solidity files,
+   and extracts AST metadata (contracts, functions, line counts) using
+   `@solidity-parser/parser`.
+2. **Three independent passes.** For each file, Sigil sends three
+   focused prompts to Xiaomi MiMo — one for security vulnerabilities,
+   one for gas optimization, one for best-practice / code-quality. Each
+   pass operates on the same source but with a different lens.
+3. **Synthesize.** A fourth pass aggregates findings, deduplicates,
+   normalizes severities, and emits a deterministic `AuditReport` JSON.
+4. **Render.** The same JSON powers the terminal output, Markdown
+   report, optional shareable web URL, and the agent skill wrappers.
+
+This is the same shape regardless of how Sigil is invoked — CLI flag,
+agent skill, or programmatic. See
+[`docs/ARCHITECTURE.md`](./docs/ARCHITECTURE.md) for the full design.
+
+---
+
+## Repo layout
 
 ```
 sigil-audit/
 ├── packages/
-│   ├── cli/                  Sigil CLI (npm package)
-│   │   ├── src/
-│   │   │   ├── audit/        the multi-agent orchestrator
-│   │   │   ├── parsers/      Solidity AST + chain detection
-│   │   │   ├── mimo/         MiMo API client (real + mock)
-│   │   │   ├── output/       terminal / Markdown / JSON / share
-│   │   │   ├── commands/     scan, interactive wizard
-│   │   │   └── ...
-│   │   └── test/             e2e mock-mode tests (node:test)
+│   ├── cli/                  Sigil CLI — published to npm as `sigil`
 │   └── web/                  Next.js dashboard for shareable reports
-├── skills/                   Agent skill wrappers (Cursor, Claude Code)
-├── docs/
-│   ├── AGENTS.md             Universal agent integration guide
-│   ├── ARCHITECTURE.md       System design + diagrams
-│   └── ...                   (decisions, roadmap, prompts, risks, …)
-├── examples/
-│   ├── vulnerable/           Three deliberately-broken sample contracts
-│   └── famous-hacks/         Curve / Wormhole / Nomad fixtures + reports
-└── README.md
+├── skills/                   Cursor + Claude Code skill wrappers
+├── docs/                     Architecture, ADRs, prompt engineering, risks
+└── examples/
+    ├── vulnerable/           Synthetic broken fixtures
+    └── famous-hacks/         Curve / Wormhole / Nomad recreations + reports
 ```
 
 ---
 
-## 🧪 Status
-
-🚧 **Pre-alpha** — built for the [Xiaomi MiMo Orbit creator program](https://100t.xiaomimimo.com/).
-See [`docs/ROADMAP.md`](./docs/ROADMAP.md) for the day-by-day plan.
-
-| Phase | State |
-|---|---|
-| D0  Architecture & decisions    | ✅ done |
-| D1  CLI scaffold                | ✅ done |
-| D2  Audit pipeline e2e          | ✅ done |
-| D3  Output renderers + tests    | ✅ done |
-| D4  Web dashboard + skills      | ✅ done |
-| D5  GitHub Action / CI          | ✅ done |
-| D6  Demo material (famous hacks)| ✅ done |
-| D7  Polish + Xiaomi submission  | 🔄 in progress |
-
----
-
-## 📚 Documentation
-
-All design and planning docs live in [`docs/`](./docs/). Read
-[`docs/README.md`](./docs/README.md) first for the recommended reading order.
+## Documentation
 
 | Doc | Read for |
 |---|---|
-| [ARCHITECTURE.md](./docs/ARCHITECTURE.md)         | System design + Mermaid diagrams |
-| [DECISIONS.md](./docs/DECISIONS.md)               | 15 ADRs (why TS, why pnpm, why 3 agents…) |
-| [ROADMAP.md](./docs/ROADMAP.md)                   | D0–D7 + post-MVP V1 / V2 |
-| [PROMPT-ENGINEERING.md](./docs/PROMPT-ENGINEERING.md) | The audit prompts that drive quality |
-| [RISKS.md](./docs/RISKS.md)                       | 12 failure modes + mitigations |
-| [AGENTS.md](./docs/AGENTS.md)                     | Universal agent integration guide |
+| [ARCHITECTURE.md](./docs/ARCHITECTURE.md)             | System design + Mermaid diagrams |
+| [DECISIONS.md](./docs/DECISIONS.md)                   | 15 ADRs (why TS, why pnpm, why 3 passes…) |
+| [ROADMAP.md](./docs/ROADMAP.md)                       | Milestones + post-MVP scope |
+| [PROMPT-ENGINEERING.md](./docs/PROMPT-ENGINEERING.md) | The prompts that drive audit quality |
+| [RISKS.md](./docs/RISKS.md)                           | Failure modes + mitigations |
+| [AGENTS.md](./docs/AGENTS.md)                         | Universal agent integration guide |
 
 ---
 
-## 📜 License
+## Contributing
 
-[MIT](./LICENSE) — Sigil contributors
+PRs welcome. See [CONTRIBUTING.md](./CONTRIBUTING.md) for local setup,
+test commands, and PR conventions.
 
-## 🙏 Acknowledgments
+## Security
 
-- Powered by [Xiaomi MiMo](https://mimo.xiaomi.com/) (V2.5-Pro)
-- Layout discipline inspired by [Hermes Agent](https://hermes-agent.nousresearch.com/) (Nous Research)
-- Audit recall taxonomy informed by [Slither](https://github.com/crytic/slither),
-  [Aderyn](https://github.com/Cyfrin/aderyn), and the SWC Registry
-- Built with TypeScript, Node 18+, Next.js, Tailwind, [@solidity-parser/parser](https://github.com/solidity-parser/parser),
-  [@clack/prompts](https://github.com/natemoo-re/clack), commander.js
+Found a vulnerability in Sigil? Please email `security@derana.dev` —
+do not open a public issue. See [SECURITY.md](./SECURITY.md) for scope
+and disclosure policy.
+
+## License
+
+[MIT](./LICENSE) — Sigil contributors.
+
+Powered by [Xiaomi MiMo-V2.5-Pro](https://mimo.xiaomi.com/). Built with
+TypeScript, Node 18+, [@solidity-parser/parser](https://github.com/solidity-parser/parser),
+and [@clack/prompts](https://github.com/natemoo-re/clack). Audit recall
+taxonomy informed by [Slither](https://github.com/crytic/slither),
+[Aderyn](https://github.com/Cyfrin/aderyn), and the
+[SWC Registry](https://swcregistry.io/).
