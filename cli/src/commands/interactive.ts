@@ -15,14 +15,8 @@ import { playBanner, printDivider } from "../utils/banner.js";
 import { detectContractsDir } from "../utils/detect.js";
 import { findSolidityFiles } from "../utils/glob.js";
 import { scanCommand } from "./scan.js";
+import { printOutro } from "../output/findings.js";
 import type { AuditPass } from "../types.js";
-
-interface WizardOutcome {
-  targetPath: string;
-  passes: AuditPass[];
-  mock: boolean;
-  share: boolean;
-}
 
 export async function interactiveWizard(): Promise<void> {
   const cwd = process.env.INIT_CWD ?? process.cwd();
@@ -161,19 +155,21 @@ export async function interactiveWizard(): Promise<void> {
     return cancel();
   }
 
-  // ----- 6. Hand off to scanCommand -----
-  // Reuses all of D2's audit pipeline + spinner + summary print.
-  // The wizard's job is over once it gathers preferences cleanly.
+  // ----- 6. Hand off to scanCommand (silent mode — we already showed the summary) -----
   printDivider();
   process.stdout.write("\n");
 
-  await scanCommand(targetPath, {
+  const report = await scanCommand(targetPath, {
     mock,
     passes: passes.join(","),
     share,
+    silent: true,
   });
 
-  printOutroForReport(); // brief final flourish
+  if (report) {
+    printDivider();
+    printOutro(report);
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -209,18 +205,5 @@ function printPreflight(
   );
   p.log.message(
     chalk.dim(`  Share ......... ${share ? chalk.cyan("upload") : "local only"}`),
-  );
-}
-
-function printOutroForReport(): void {
-  process.stdout.write("\n");
-  printDivider();
-  process.stdout.write(
-    "\n" +
-      chalk.bold.hex("#fbbf24")("  Sigil has spoken.") +
-      "\n\n" +
-      chalk.dim.italic(
-        "  May your deploys be safe. Pair this with manual review for production.\n",
-      ),
   );
 }
