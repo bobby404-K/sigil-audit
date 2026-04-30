@@ -135,88 +135,129 @@ export class MimoClient {
 }
 
 function inferMockFindings(prompt: string): unknown[] {
+  // Extract the SOURCE portion (everything after the marker) so we don't
+  // false-match on the pass charter, which itself mentions every vuln class.
+  const sourcePart = prompt.split(/SOURCE \(line numbers prefixed\):\n/)[1] ?? "";
+
+  // Extract the file name from "FILE: <path>" line.
+  const fileLine = prompt.match(/^FILE:\s*(.+)$/m);
+  const filePath = fileLine?.[1]?.trim() ?? "";
+  const fileName = filePath.split("/").pop() ?? "";
+
+  // Detect which pass we're in from the charter (first instruction line).
+  const isVuln = /SECURITY VULNERABILITIES only/i.test(prompt);
+  const isGas = /GAS OPTIMIZATION/i.test(prompt);
+  const isBest = /CODE QUALITY & BEST-PRACTICES/i.test(prompt);
+
   const findings: unknown[] = [];
 
-  if (/withdraw|reentran|call\{value/i.test(prompt)) {
-    findings.push({
-      severity: "critical",
-      category: "vulnerability",
-      title: "Reentrancy in withdraw()",
-      description:
-        "External call is made before state update, allowing the recipient to re-enter and drain funds. Classic CEI-pattern violation.",
-      line: 18,
-      endLine: 22,
-      suggestedFix:
-        "Apply Checks-Effects-Interactions: update `balances[msg.sender]` BEFORE the external call, or use OpenZeppelin's ReentrancyGuard.",
-      references: ["https://swcregistry.io/docs/SWC-107"],
-    });
+  // ----- Vulnerability pass -----
+  if (isVuln) {
+    if (fileName === "Reentrancy.sol" && /msg\.sender\.call\{value/.test(sourcePart)) {
+      findings.push({
+        severity: "critical",
+        category: "vulnerability",
+        title: "Reentrancy in withdraw()",
+        description:
+          "External call is made before the state update, letting the recipient re-enter `withdraw` and drain funds. Classic CEI-pattern violation.",
+        line: 24,
+        endLine: 28,
+        suggestedFix:
+          "Apply Checks-Effects-Interactions: update `balances[msg.sender]` BEFORE the external call, or wrap with OpenZeppelin's ReentrancyGuard.",
+        references: ["https://swcregistry.io/docs/SWC-107"],
+      });
+    }
+
+    if (fileName === "UncheckedTransfer.sol") {
+      findings.push({
+        severity: "high",
+        category: "vulnerability",
+        title: "Unchecked ERC20 transfer return value (lend)",
+        description:
+          "Tokens like USDT, BNB and OMG return false on failure instead of reverting. The unchecked `transfer()` here could silently fail while state has already moved.",
+        line: 27,
+        suggestedFix: "Use OpenZeppelin SafeERC20.safeTransfer().",
+        references: ["https://swcregistry.io/docs/SWC-104"],
+      });
+      findings.push({
+        severity: "high",
+        category: "vulnerability",
+        title: "Unchecked ERC20 transferFrom return value (repay)",
+        description:
+          "transferFrom return value not checked. A malicious or non-standard token can claim repayment was successful while no tokens moved.",
+        line: 32,
+        suggestedFix: "Use SafeERC20.safeTransferFrom().",
+        references: ["https://swcregistry.io/docs/SWC-104"],
+      });
+      findings.push({
+        severity: "medium",
+        category: "vulnerability",
+        title: "Unbounded loop in batchLend (DoS risk)",
+        description:
+          "Looping over a user-supplied array without an upper bound makes the function DoS-able if the borrower list is large enough to exhaust gas.",
+        line: 39,
+        endLine: 42,
+        suggestedFix: "Cap the iteration count or move to a pull-based pattern.",
+        references: ["https://swcregistry.io/docs/SWC-128"],
+      });
+    }
+
+    if (fileName === "AccessControl.sol") {
+      findings.push({
+        severity: "critical",
+        category: "vulnerability",
+        title: "Missing access control on setOwner — ownership hijack",
+        description:
+          "setOwner has no `onlyOwner` modifier. Any address can call this and seize the contract.",
+        line: 23,
+        endLine: 26,
+        suggestedFix: "Add `onlyOwner` to setOwner. Consider 2-step ownership (Ownable2Step).",
+        references: ["https://swcregistry.io/docs/SWC-105"],
+      });
+      findings.push({
+        severity: "critical",
+        category: "vulnerability",
+        title: "Missing access control on withdraw — funds drainable",
+        description:
+          "withdraw moves ETH to an arbitrary address but has no `onlyOwner`. Anyone can drain the treasury.",
+        line: 29,
+        endLine: 34,
+        suggestedFix: "Add `onlyOwner` to withdraw.",
+        references: ["https://swcregistry.io/docs/SWC-105"],
+      });
+    }
   }
 
-  if (/transfer|erc20|safetransfer/i.test(prompt)) {
-    findings.push({
-      severity: "high",
-      category: "vulnerability",
-      title: "Unchecked ERC20 transfer return value",
-      description:
-        "Some ERC20 tokens (USDT, BNB) do not return a bool on transfer/transferFrom. Direct `transfer()` without checking can silently fail.",
-      line: 34,
-      suggestedFix: "Use OpenZeppelin SafeERC20.safeTransfer / safeTransferFrom.",
-      references: ["https://swcregistry.io/docs/SWC-104"],
-    });
+  // ----- Gas pass -----
+  if (isGas) {
+    if (fileName === "UncheckedTransfer.sol" && /borrowers\.length/.test(sourcePart)) {
+      findings.push({
+        severity: "medium",
+        category: "gas-optimization",
+        title: "Loop reads array.length on each iteration",
+        description:
+          "Reading `borrowers.length` in the for-loop condition costs SLOAD/MLOAD gas every iteration. Cache it once.",
+        line: 39,
+        suggestedFix:
+          "Replace `for (uint i; i < borrowers.length; ++i)` with `uint len = borrowers.length; for (uint i; i < len; ++i)`.",
+      });
+    }
   }
 
-  if (/owner|onlyowner|access/i.test(prompt)) {
-    findings.push({
-      severity: "high",
-      category: "vulnerability",
-      title: "Missing access control on admin function",
-      description:
-        "Function appears to perform privileged action (state change, fund movement) but lacks `onlyOwner` or equivalent modifier.",
-      line: 52,
-      suggestedFix:
-        "Add `onlyOwner` modifier (Ownable.sol) or implement RBAC via AccessControl.sol.",
-      references: ["https://swcregistry.io/docs/SWC-105"],
-    });
-  }
-
-  if (/for.*length|loop/i.test(prompt)) {
-    findings.push({
-      severity: "medium",
-      category: "gas-optimization",
-      title: "Loop reads array length on each iteration",
-      description:
-        "Reading `array.length` in a for-loop condition costs gas every iteration. Cache it in a local variable.",
-      line: 67,
-      suggestedFix:
-        "Replace `for (uint i; i < arr.length; ++i)` with `uint len = arr.length; for (uint i; i < len; ++i)`.",
-    });
-  }
-
-  if (/pragma/i.test(prompt) && !findings.length) {
-    findings.push({
-      severity: "low",
-      category: "best-practice",
-      title: "Floating pragma",
-      description:
-        "Pragma uses caret (`^`) which allows minor compiler version drift. Lock to a specific version for production deployments.",
-      line: 1,
-      suggestedFix: "Use exact pragma like `pragma solidity 0.8.24;`.",
-      references: ["https://swcregistry.io/docs/SWC-103"],
-    });
-  }
-
-  // ensure at least one info-level finding so reports never feel empty in mock
-  if (findings.length === 0) {
-    findings.push({
-      severity: "info",
-      category: "best-practice",
-      title: "Consider adding NatSpec documentation",
-      description:
-        "Public/external functions lack NatSpec comments (`@notice`, `@param`, `@return`).",
-      line: 1,
-      suggestedFix:
-        "Document public-facing functions with NatSpec for better tooling, audits, and developer DX.",
-    });
+  // ----- Best-practices pass -----
+  if (isBest) {
+    if (/pragma solidity \^/.test(sourcePart)) {
+      findings.push({
+        severity: "low",
+        category: "best-practice",
+        title: "Floating pragma",
+        description:
+          "The `^` caret allows minor compiler version drift. For production, lock to one exact version that has been tested.",
+        line: 2,
+        suggestedFix: "Use `pragma solidity 0.8.24;` (or your exact target).",
+        references: ["https://swcregistry.io/docs/SWC-103"],
+      });
+    }
   }
 
   return findings;
