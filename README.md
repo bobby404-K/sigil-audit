@@ -167,8 +167,8 @@ All design and planning docs live in [`docs/`](./docs/). Read
 | [DECISIONS.md](./docs/DECISIONS.md)               | 15 ADRs (why TS, why pnpm, why 3 agents…) |
 | [ROADMAP.md](./docs/ROADMAP.md)                   | D0–D7 + post-MVP V1 / V2 |
 | [PROMPT-ENGINEERING.md](./docs/PROMPT-ENGINEERING.md) | The audit prompts that drive quality |
-| [TOKEN-BUDGET.md](./docs/TOKEN-BUDGET.md)         | Token consumption math + Xiaomi pitch |
 | [RISKS.md](./docs/RISKS.md)                       | 12 failure modes + mitigations |
+| [AGENTS.md](./docs/AGENTS.md)                     | Universal agent integration guide |
 
 ---
 

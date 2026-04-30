@@ -35,9 +35,8 @@
 | DECISIONS.md (15 ADRs) | ✅ done | `docs/DECISIONS.md` |
 | ROADMAP.md (this doc) | ⏳ in progress | `docs/ROADMAP.md` |
 | PROMPT-ENGINEERING.md | ⬜ pending | `docs/PROMPT-ENGINEERING.md` |
-| TOKEN-BUDGET.md | ⬜ pending | `docs/TOKEN-BUDGET.md` |
 | RISKS.md | ⬜ pending | `docs/RISKS.md` |
-| User review of all 6 docs | ⬜ pending | sign-off |
+| User review of all docs | ⬜ pending | sign-off |
 
 **Exit criteria:** all design docs reviewed, scope locked. Any change later requires
 amending the corresponding doc *first*, code *second*.
@@ -202,9 +201,8 @@ Open URL → see full pretty report in browser.
 | 6.1 | Audit Curve `vyper` reentrancy | `examples/famous-hacks/curve-reentrancy/REPORT.md` | $73M loss, 2023, classic reentrancy. Adapted to Solidity equiv. |
 | 6.2 | Audit Wormhole bridge bug | `examples/famous-hacks/wormhole-bridge/REPORT.md` | $325M, signature verification flaw |
 | 6.3 | Audit Nomad bridge bug | `examples/famous-hacks/nomad-bridge/REPORT.md` | $190M, init function malformed |
-| 6.4 | Demo video script | `docs/DEMO-SCRIPT.md` | 60-90 second narrative |
-| 6.5 | Record demo video | `assets/demo.mp4` (or asciinema) | terminal screen recording, edited |
-| 6.6 | Hero asset for landing | `web/public/og.png` | social card, README banner |
+| 6.4 | Record demo video | `assets/demo.mp4` (or asciinema) | terminal screen recording, edited |
+| 6.5 | Hero asset for landing | `web/public/og.png` | social card, README banner |
 
 **Demo video outline (90 sec):**
 1. (0-10s) "Sigil — A sigil for every smart contract. Open source. AI-powered."

@@ -270,7 +270,7 @@ flowchart LR
 
 ## 8. Token budget per pass
 
-See [TOKEN-BUDGET.md](./TOKEN-BUDGET.md) for full math. Quick reference:
+Quick reference:
 
 | File size | Vuln pass | Gas pass | Best pass | Total/file |
 |---|---|---|---|---|

@@ -460,7 +460,6 @@ sigil/
 │   ├── DECISIONS.md
 │   ├── ROADMAP.md
 │   ├── PROMPT-ENGINEERING.md
-│   ├── TOKEN-BUDGET.md
 │   └── RISKS.md
 ├── cli/                            # @sigil/cli — published to npm
 │   ├── package.json
@@ -614,8 +613,6 @@ CI:
 | 100-file project | not optimized | Recommend `--passes vulnerability` for big repos |
 | Web report load | < 1 s P95 | SSR + KV is fast |
 | GitHub Action runtime | < 5 min | Action timeout safety |
-
-Token consumption — see [TOKEN-BUDGET.md](./TOKEN-BUDGET.md).
 
 ---
 

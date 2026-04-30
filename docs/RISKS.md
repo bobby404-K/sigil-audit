@@ -208,7 +208,6 @@ of tokens against their MiMo balance, racks up a surprise bill.
 | CLI | Pre-flight estimate: *"This will scan 47 files (~3.2M tokens, ~$1.80 est). Continue?"* |
 | CLI | Live token counter during run; user can ^C to stop |
 | Report | Final usage block always shown |
-| Doc | TOKEN-BUDGET.md is public so users know costs in advance |
 
 ---
 

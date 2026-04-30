@@ -7,12 +7,11 @@
 
 ## Reading order
 
-If you read all 6 docs in order, you will fully understand:
+If you read these docs in order, you will fully understand:
 - *what* Sigil is and *why* it exists (ARCHITECTURE)
 - *why* the technical choices are what they are (DECISIONS)
 - *when* each piece gets built (ROADMAP)
 - *how* the LLM is actually prompted (PROMPT-ENGINEERING)
-- *how much* it costs and what we're claiming (TOKEN-BUDGET)
 - *what could go wrong* and *what we'll do about it* (RISKS)
 
 | # | Doc | Length | Read for |
@@ -21,8 +20,8 @@ If you read all 6 docs in order, you will fully understand:
 | 2 | [DECISIONS.md](./DECISIONS.md) | ~400 lines | 15 ADRs — why TypeScript, why pnpm, why 3-pass, etc. |
 | 3 | [ROADMAP.md](./ROADMAP.md) | ~250 lines | D0–D7 plan, post-MVP scope |
 | 4 | [PROMPT-ENGINEERING.md](./PROMPT-ENGINEERING.md) | ~350 lines | The prompts that drive audit quality |
-| 5 | [TOKEN-BUDGET.md](./TOKEN-BUDGET.md) | ~250 lines | Token consumption math + Xiaomi pitch |
-| 6 | [RISKS.md](./RISKS.md) | ~300 lines | Failure modes + mitigations |
+| 5 | [RISKS.md](./RISKS.md) | ~300 lines | Failure modes + mitigations |
+| 6 | [AGENTS.md](./AGENTS.md) | ~150 lines | Universal agent integration spec |
 
 ---
 
@@ -55,8 +54,7 @@ The audit engine runs **3 independent passes** per file:
 - `best-practices` (code quality)
 
 Each pass is its own MiMo chat call, focused on one concern. This
-produces deeper findings than a single-pass approach and is the core
-mechanism that justifies high token consumption — see TOKEN-BUDGET.md.
+produces deeper findings than a single-pass approach.
 
 ---
 
