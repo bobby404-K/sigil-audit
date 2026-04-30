@@ -30,9 +30,11 @@ export default function RootLayout({
   return (
     <html lang="en" className="bg-ink text-bone">
       <body className="min-h-screen antialiased">
-        <Nav />
-        <div className="relative z-10">{children}</div>
-        <Footer />
+        <div className="relative z-10">
+          <Nav />
+          {children}
+          <Footer />
+        </div>
       </body>
     </html>
   );
