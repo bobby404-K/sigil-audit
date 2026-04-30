@@ -1,70 +1,49 @@
 # Sigil — Skill Wrappers for AI Agents
 
-This directory contains **skill wrappers** for popular AI coding agents.
-Each wrapper is a thin markdown file that tells the agent:
+This directory holds **agent-specific skill wrappers** for the most common
+AI coding tools. Each wrapper is a thin markdown file pointing the host
+agent at `npx sigil scan ./contracts --json`.
 
-> *"Sigil is available as `npx sigil scan ./contracts --json`. Run it when
-> the user works on Solidity contracts. Parse the AuditReport JSON. Show
-> a severity-aware summary."*
+The actual audit logic lives in [`packages/cli`](../packages/cli) — these
+files are just adapters.
 
-The wrapper does **not** replace the npm CLI — it points to it. The actual
-audit logic, MiMo API calls, and findings synthesis live in
-[`packages/cli`](../packages/cli).
-
-## Why both?
-
-- **npm CLI = the executor.** Real code, real MiMo API calls, deterministic
-  output, runs anywhere Node 18+ runs.
-- **Skills = the adapters.** Markdown files that integrate Sigil into the
-  IDE / agent / workflow you already use, so you don't have to remember to
-  type the command.
-
-## Available skills
+## Available
 
 | Tool | File | Install |
 |---|---|---|
-| 🪐 Cursor | [`cursor/sigil.mdc`](./cursor/sigil.mdc) | Copy to `.cursor/rules/sigil.mdc` in your project |
-| 🤖 Claude Code | [`claude-code/sigil.md`](./claude-code/sigil.md) | Append to your `CLAUDE.md` or save as `.claude/commands/audit.md` |
-| 🧰 Cline | [`cline/sigil.md`](./cline/sigil.md) | Paste content into Cline custom mode prompt or `.clinerules` |
-| ☄ Hermes Agent | [`hermes/sigil.md`](./hermes/sigil.md) | Drop into Hermes `~/.hermes/skills/` directory |
-| 🐲 OpenClaw | [`openclaw/sigil.md`](./openclaw/sigil.md) | Bilingual (中文 + EN). Drop into your OpenClaw skills folder. |
-| 🚀 Devin | [`devin/sigil/SKILL.md`](./devin/sigil/SKILL.md) | Drop the `devin/sigil/` folder into `.devin/skills/` |
+| 🪐 Cursor | [`cursor/sigil.mdc`](./cursor/sigil.mdc) | Copy to `.cursor/rules/sigil.mdc` |
+| 🤖 Claude Code | [`claude-code/sigil.md`](./claude-code/sigil.md) | Append to `CLAUDE.md` or save as `.claude/commands/audit.md` |
 
-## What each skill does
+## Don't see your tool?
 
-Same shape across all six:
+Use [`docs/AGENTS.md`](../docs/AGENTS.md) — a universal markdown guide that
+works as a system prompt addendum, project context file, or skill body in
+**any** agent (Cline, Hermes Agent, OpenClaw, Devin, Aider, Windsurf, custom).
 
-1. **Trigger** — when the agent should suggest Sigil (e.g., user opens
-   `.sol`, asks "audit", prepares to deploy)
-2. **Invocation** — exact `npx sigil scan` command to run
-3. **Output schema** — the `AuditReport` structure to parse
-4. **Presentation** — how to surface findings with severity-aware tone
-5. **Caveats** — Sigil is a triage tool, pair with manual review
+It covers the same content as the per-agent wrappers, formatted to be
+agent-agnostic. Paste the body into your agent's preferred location and
+you're done.
 
-## Adding a new skill
+## Why only two specific wrappers?
 
-If you use an agent we don't have a skill for yet, copy the structure from
-the closest existing one and submit a PR. The pattern is consistent:
+Two reasons:
 
-1. Frontmatter or top description block
-2. "When to invoke" trigger conditions
-3. Invocation command (`npx sigil scan ...`)
-4. Output schema (link to docs)
-5. Severity-aware closing line variants
-6. Caveats + links
+1. **Cursor + Claude Code cover ~70% of agent users.** Adding wrappers for
+   every tool in the form (Cline, Hermes, OpenClaw, Devin, etc.) fragmented
+   the brand without proportional value — six files to maintain when the CLI
+   evolves, instead of one universal AGENTS.md.
 
-## Why this matters for the Xiaomi MiMo Orbit pitch
+2. **AGENTS.md is the converging community pattern.** A single canonical
+   integration doc is more future-proof than per-vendor skill formats. The
+   per-vendor wrappers exist for ergonomic shorthand on the two largest
+   ecosystems; everything else routes through AGENTS.md.
 
-The Xiaomi MiMo program's submission form asks
-*"Which agent tool do you use most?"* and lists Cursor, Claude Code,
-Hermes Agent, Cline, OpenClaw, and others. Sigil's primary distribution
-is the npm CLI, but these skill wrappers mean Sigil natively integrates
-into the agent workflows reviewers care about.
+## Adding a new wrapper
 
-> Sigil works as a Cursor rule, Claude Code skill, Hermes Agent skill,
-> Cline command, OpenClaw skill, and Devin skill — the same multi-agent
-> auditor, available wherever you work.
+PRs welcome. Use one of the existing files as a template. Keep the wrapper
+thin — point to AGENTS.md for the canonical content; the wrapper just
+adapts trigger phrasing and install paths to that ecosystem's conventions.
 
 ## License
 
-MIT — same as Sigil itself.
+MIT — same as Sigil.

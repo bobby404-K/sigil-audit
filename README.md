@@ -16,15 +16,9 @@ into a structured report. Triage your contracts in seconds, not weeks.
 
 ---
 
-## ⚡ Three ways to install
+## ⚡ Install
 
-### 1. One-line bash
-
-```bash
-curl -fsSL https://raw.githubusercontent.com/deranalabs/sigil-audit/main/installer/install.sh | bash
-```
-
-### 2. npm
+### npm
 
 ```bash
 npm i -g sigil
@@ -32,11 +26,23 @@ npm i -g sigil
 pnpm add -g sigil
 ```
 
-### 3. As a skill (no install)
+Run with:
 
-If you use Cursor, Claude Code, Cline, Hermes Agent, OpenClaw, or Devin —
-drop a [skill wrapper](./skills) into your config and the agent will invoke
-Sigil for you when you work on Solidity contracts.
+```bash
+sigil scan ./contracts        # audit a directory
+sigil                         # interactive ritual mode
+```
+
+### As an AI agent skill
+
+If you use **Cursor** or **Claude Code**, drop a [skill wrapper](./skills)
+into your config and the agent will invoke Sigil automatically when you
+work on Solidity contracts.
+
+For **any other agent** (Cline, Hermes Agent, OpenClaw, Devin, Aider,
+Windsurf, custom), paste [`docs/AGENTS.md`](./docs/AGENTS.md) into your
+agent's system prompt or project context file. One canonical guide,
+works everywhere.
 
 ---
 
@@ -89,13 +95,8 @@ Plus a Markdown report and a JSON archive saved to `./.sigil/`.
 │  PRIMARY     npm package — the actual executor                  │
 │              packages/cli  ·  npx sigil scan ./contracts        │
 ├─────────────────────────────────────────────────────────────────┤
-│  SECONDARY   Agent skill wrappers (markdown adapters)           │
-│              skills/{cursor, claude-code, cline, hermes,        │
-│                      openclaw, devin}                           │
-│              Each calls `npx sigil scan` from inside the agent  │
-├─────────────────────────────────────────────────────────────────┤
-│  TERTIARY    Bash installer — Hermes-style one-line UX          │
-│              installer/install.sh                               │
+│  AGENT       Skill wrappers (Cursor, Claude Code) + universal   │
+│  INTEGRATION docs/AGENTS.md for any other agent                 │
 ├─────────────────────────────────────────────────────────────────┤
 │  WEB         Next.js dashboard for shareable reports            │
 │              packages/web  ·  --share flag uploads to web API   │
@@ -119,11 +120,11 @@ sigil-audit/
 │   │   │   └── ...
 │   │   └── test/             e2e mock-mode tests (node:test)
 │   └── web/                  Next.js dashboard for shareable reports
-├── skills/                   Agent skill wrappers (Cursor, Claude Code,
-│                             Cline, Hermes, OpenClaw, Devin)
-├── installer/                Bash installer (Hermes-style)
-├── docs/                     Architecture, decisions, roadmap, risks,
-│                             prompt design, token budget
+├── skills/                   Agent skill wrappers (Cursor, Claude Code)
+├── docs/
+│   ├── AGENTS.md             Universal agent integration guide
+│   ├── ARCHITECTURE.md       System design + diagrams
+│   └── ...                   (decisions, roadmap, prompts, risks, …)
 ├── examples/
 │   └── vulnerable/           Three deliberately-broken sample contracts
 └── README.md
