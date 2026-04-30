@@ -226,6 +226,97 @@ function inferMockFindings(prompt: string): unknown[] {
         references: ["https://swcregistry.io/docs/SWC-105"],
       });
     }
+
+    // ----- Famous hacks fixtures -----
+
+    if (fileName === "CurveLikePool.sol") {
+      findings.push({
+        severity: "critical",
+        category: "vulnerability",
+        title: "Reentrancy in removeLiquidity — drains pool repeatedly",
+        description:
+          "External ETH transfer happens before `balances[msg.sender]` is decremented. A malicious receiver re-enters via fallback and drains the pool. Same class as the July 2023 Curve incident (~$73M lost).",
+        line: 56,
+        endLine: 64,
+        suggestedFix:
+          "Apply CEI: decrement balance BEFORE the external call. Or wrap with OpenZeppelin ReentrancyGuard. Cross-function reentrancy across `removeLiquidity` and `removeLiquidityImbalance` also needs to share the same guard.",
+        references: [
+          "https://swcregistry.io/docs/SWC-107",
+          "https://hackmd.io/@vyperlang/HJUgNMhs2",
+        ],
+      });
+      findings.push({
+        severity: "critical",
+        category: "vulnerability",
+        title: "Cross-function reentrancy in removeLiquidityImbalance",
+        description:
+          "Same CEI violation pattern as removeLiquidity. Without a shared reentrancy guard, an attacker can pivot between the two functions to drain liquidity in a single transaction.",
+        line: 75,
+        endLine: 82,
+        suggestedFix:
+          "Add a shared `nonReentrant` modifier covering both `removeLiquidity` and `removeLiquidityImbalance`. Update state before any external call.",
+        references: ["https://swcregistry.io/docs/SWC-107"],
+      });
+    }
+
+    if (fileName === "WormholeLikeBridge.sol") {
+      findings.push({
+        severity: "critical",
+        category: "vulnerability",
+        title: "Signature verification missing — unlimited mint",
+        description:
+          "complete() accepts a v/r/s signature triple but never runs ecrecover or compares the recovered signer to the trusted guardian. An attacker submits any forged values and the bridge mints wrapped tokens out of thin air. This is the exact bug class behind the $325M Wormhole exploit (Feb 2022).",
+        line: 50,
+        endLine: 65,
+        suggestedFix:
+          "Compute `bytes32 hash = keccak256(abi.encodePacked(recipient, amount, sourceTxHash));`, then `require(ecrecover(hash, v, r, s) == guardian, \"invalid signature\");` BEFORE minting.",
+        references: [
+          "https://swcregistry.io/docs/SWC-117",
+          "https://samczsun.com/the-design-flaw-in-the-wormhole-attack/",
+        ],
+      });
+      findings.push({
+        severity: "critical",
+        category: "vulnerability",
+        title: "Missing access control on setGuardian — total takeover",
+        description:
+          "setGuardian() has no access modifier. Any address can rotate the trusted guardian to one they control, then forge signatures and mint at will.",
+        line: 71,
+        endLine: 73,
+        suggestedFix:
+          "Add `onlyOwner` (or governance multisig) to setGuardian. Better: use a 2-step rotation with timelock.",
+        references: ["https://swcregistry.io/docs/SWC-105"],
+      });
+    }
+
+    if (fileName === "NomadLikeBridge.sol") {
+      findings.push({
+        severity: "critical",
+        category: "vulnerability",
+        title: "process() — message proven trivially when confirmedRoot is zero",
+        description:
+          "When confirmedRoot is set to bytes32(0) by a routine upgrade, the require check passes trivially because `messages[h]` defaults to bytes32(0) for any unseen hash. ANY message becomes proven. This is the exact bug behind the $190M Nomad exploit (Aug 2022).",
+        line: 53,
+        endLine: 64,
+        suggestedFix:
+          "Guard the require with `require(messages[messageHash] != bytes32(0), \"message not proven\")`. Reject any state where confirmedRoot equals bytes32(0). Add explicit `initialized` flag and a non-zero invariant.",
+        references: [
+          "https://medium.com/coinmonks/the-nomad-bridge-hack-a-deeper-dive-deb05761d27",
+        ],
+      });
+      findings.push({
+        severity: "critical",
+        category: "vulnerability",
+        title: "initialize() can be called repeatedly — root reset attack",
+        description:
+          "initialize() never sets `initialized = true` and has no `require(!initialized)` guard. Anyone can re-initialize the contract with bytes32(0) as confirmedRoot, enabling the message-bypass above.",
+        line: 39,
+        endLine: 43,
+        suggestedFix:
+          "Add `require(!initialized, \"already initialized\");` and set `initialized = true;` at the end. Use an initializer modifier (e.g., OpenZeppelin Initializable).",
+        references: ["https://swcregistry.io/docs/SWC-118"],
+      });
+    }
   }
 
   // ----- Gas pass -----

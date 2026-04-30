@@ -14,4 +14,7 @@ coverage
 .turbo
 sigil-report-*.md
 sigil-report-*.json
+# Keep the famous-hacks reports as committed evidence
+!examples/famous-hacks/**/sigil-report-*.md
+!examples/famous-hacks/**/sigil-report-*.json
 *.tsbuildinfo

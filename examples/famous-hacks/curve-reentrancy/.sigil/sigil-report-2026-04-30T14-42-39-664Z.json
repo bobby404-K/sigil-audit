@@ -1,0 +1,84 @@
+{
+  "meta": {
+    "sigilVersion": "0.1.0-alpha.1",
+    "project": "curve-reentrancy",
+    "chain": "evm",
+    "timestamp": "2026-04-30T14:42:39.664Z",
+    "durationMs": 2589,
+    "model": "mimo-v2.5-pro (mock)",
+    "passes": [
+      "vulnerability",
+      "gas",
+      "best-practices"
+    ]
+  },
+  "files": [
+    {
+      "path": "/Users/derana/CodeDerana/sigil/examples/famous-hacks/curve-reentrancy/CurveLikePool.sol",
+      "loc": 84,
+      "contracts": [
+        "CurveLikePool"
+      ],
+      "functions": 5
+    }
+  ],
+  "findings": [
+    {
+      "id": "d01bdaf5-50c0-472e-92c6-855bd5afcbde",
+      "severity": "critical",
+      "category": "vulnerability",
+      "title": "Reentrancy in removeLiquidity — drains pool repeatedly",
+      "description": "External ETH transfer happens before `balances[msg.sender]` is decremented. A malicious receiver re-enters via fallback and drains the pool. Same class as the July 2023 Curve incident (~$73M lost).",
+      "file": "/Users/derana/CodeDerana/sigil/examples/famous-hacks/curve-reentrancy/CurveLikePool.sol",
+      "line": 56,
+      "endLine": 64,
+      "codeSnippet": "        require(ok, \"transfer failed\");\n\n        // state update AFTER — reentrancy already drained the pool\n        balances[msg.sender] = balance - amount;\n        totalSupply -= amount;\n        emit LiquidityRemoved(msg.sender, amount);\n    }\n\n    /// @dev VULNERABILITY: same reentrancy pattern, different function.",
+      "suggestedFix": "Apply CEI: decrement balance BEFORE the external call. Or wrap with OpenZeppelin ReentrancyGuard. Cross-function reentrancy across `removeLiquidity` and `removeLiquidityImbalance` also needs to share the same guard.",
+      "references": [
+        "https://swcregistry.io/docs/SWC-107",
+        "https://hackmd.io/@vyperlang/HJUgNMhs2"
+      ]
+    },
+    {
+      "id": "6eed9576-ae36-4098-9b5c-9f1eed535e4a",
+      "severity": "critical",
+      "category": "vulnerability",
+      "title": "Cross-function reentrancy in removeLiquidityImbalance",
+      "description": "Same CEI violation pattern as removeLiquidity. Without a shared reentrancy guard, an attacker can pivot between the two functions to drain liquidity in a single transaction.",
+      "file": "/Users/derana/CodeDerana/sigil/examples/famous-hacks/curve-reentrancy/CurveLikePool.sol",
+      "line": 75,
+      "endLine": 82,
+      "codeSnippet": "        (bool ok, ) = msg.sender.call{value: amount}(\"\");\n        require(ok, \"transfer failed\");\n\n        balances[msg.sender] = balance - amount;\n        totalSupply -= amount;\n    }\n\n    receive() external payable {}",
+      "suggestedFix": "Add a shared `nonReentrant` modifier covering both `removeLiquidity` and `removeLiquidityImbalance`. Update state before any external call.",
+      "references": [
+        "https://swcregistry.io/docs/SWC-107"
+      ]
+    },
+    {
+      "id": "334871b9-0093-49a9-a312-6d418c71dc3d",
+      "severity": "low",
+      "category": "best-practice",
+      "title": "Floating pragma",
+      "description": "The `^` caret allows minor compiler version drift. For production, lock to one exact version that has been tested.",
+      "file": "/Users/derana/CodeDerana/sigil/examples/famous-hacks/curve-reentrancy/CurveLikePool.sol",
+      "line": 2,
+      "codeSnippet": "pragma solidity ^0.8.20;",
+      "suggestedFix": "Use `pragma solidity 0.8.24;` (or your exact target).",
+      "references": [
+        "https://swcregistry.io/docs/SWC-103"
+      ]
+    }
+  ],
+  "summary": {
+    "critical": 2,
+    "high": 0,
+    "medium": 0,
+    "low": 1,
+    "info": 0
+  },
+  "usage": {
+    "promptTokens": 3541,
+    "completionTokens": 400,
+    "totalTokens": 3941
+  }
+}

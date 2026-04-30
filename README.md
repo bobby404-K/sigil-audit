@@ -126,7 +126,8 @@ sigil-audit/
 │   ├── ARCHITECTURE.md       System design + diagrams
 │   └── ...                   (decisions, roadmap, prompts, risks, …)
 ├── examples/
-│   └── vulnerable/           Three deliberately-broken sample contracts
+│   ├── vulnerable/           Three deliberately-broken sample contracts
+│   └── famous-hacks/         Curve / Wormhole / Nomad fixtures + reports
 └── README.md
 ```
 
@@ -145,7 +146,7 @@ See [`docs/ROADMAP.md`](./docs/ROADMAP.md) for the day-by-day plan.
 | D3  Output renderers + tests    | ✅ done |
 | D4  Web dashboard + skills      | ✅ done |
 | D5  GitHub Action template      | ⬜ pending |
-| D6  Demo material (famous hacks)| ⬜ pending |
+| D6  Demo material (famous hacks)| ✅ done |
 | D7  Polish + Xiaomi submission  | ⬜ pending |
 
 ---

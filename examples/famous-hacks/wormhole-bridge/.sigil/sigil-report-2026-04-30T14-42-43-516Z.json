@@ -1,0 +1,84 @@
+{
+  "meta": {
+    "sigilVersion": "0.1.0-alpha.1",
+    "project": "wormhole-bridge",
+    "chain": "evm",
+    "timestamp": "2026-04-30T14:42:43.516Z",
+    "durationMs": 2221,
+    "model": "mimo-v2.5-pro (mock)",
+    "passes": [
+      "vulnerability",
+      "gas",
+      "best-practices"
+    ]
+  },
+  "files": [
+    {
+      "path": "/Users/derana/CodeDerana/sigil/examples/famous-hacks/wormhole-bridge/WormholeLikeBridge.sol",
+      "loc": 88,
+      "contracts": [
+        "WormholeLikeBridge"
+      ],
+      "functions": 5
+    }
+  ],
+  "findings": [
+    {
+      "id": "74ff1ec9-7eba-4a78-a495-b97fb8d15aa8",
+      "severity": "critical",
+      "category": "vulnerability",
+      "title": "Signature verification missing — unlimited mint",
+      "description": "complete() accepts a v/r/s signature triple but never runs ecrecover or compares the recovered signer to the trusted guardian. An attacker submits any forged values and the bridge mints wrapped tokens out of thin air. This is the exact bug class behind the $325M Wormhole exploit (Feb 2022).",
+      "file": "/Users/derana/CodeDerana/sigil/examples/famous-hacks/wormhole-bridge/WormholeLikeBridge.sol",
+      "line": 50,
+      "endLine": 65,
+      "codeSnippet": "        address recipient,\n        uint256 amount,\n        bytes32 sourceTxHash,\n        uint8 v,\n        bytes32 r,\n        bytes32 s\n    ) external {\n        require(!processedMessages[sourceTxHash], \"already processed\");\n\n        // ⚠ this looks like a check, but it never validates the message\n        //   payload against the signature. Just non-zero defensive logic.\n        require(v == 27 || v == 28, \"bad v\");\n        require(r != bytes32(0), \"bad r\");\n        require(s != bytes32(0), \"bad s\");\n\n        // missing: bytes32 hash = keccak256(abi.encodePacked(recipient, amount, sourceTxHash));",
+      "suggestedFix": "Compute `bytes32 hash = keccak256(abi.encodePacked(recipient, amount, sourceTxHash));`, then `require(ecrecover(hash, v, r, s) == guardian, \"invalid signature\");` BEFORE minting.",
+      "references": [
+        "https://swcregistry.io/docs/SWC-117",
+        "https://samczsun.com/the-design-flaw-in-the-wormhole-attack/"
+      ]
+    },
+    {
+      "id": "b28020cc-c4fa-47c6-af8d-fa6940069872",
+      "severity": "critical",
+      "category": "vulnerability",
+      "title": "Missing access control on setGuardian — total takeover",
+      "description": "setGuardian() has no access modifier. Any address can rotate the trusted guardian to one they control, then forge signatures and mint at will.",
+      "file": "/Users/derana/CodeDerana/sigil/examples/famous-hacks/wormhole-bridge/WormholeLikeBridge.sol",
+      "line": 71,
+      "endLine": 73,
+      "codeSnippet": "        emit Minted(recipient, amount, sourceTxHash);\n    }\n",
+      "suggestedFix": "Add `onlyOwner` (or governance multisig) to setGuardian. Better: use a 2-step rotation with timelock.",
+      "references": [
+        "https://swcregistry.io/docs/SWC-105"
+      ]
+    },
+    {
+      "id": "a68bf9f8-6cf9-4f3e-82e5-5fb5e9e40b56",
+      "severity": "low",
+      "category": "best-practice",
+      "title": "Floating pragma",
+      "description": "The `^` caret allows minor compiler version drift. For production, lock to one exact version that has been tested.",
+      "file": "/Users/derana/CodeDerana/sigil/examples/famous-hacks/wormhole-bridge/WormholeLikeBridge.sol",
+      "line": 2,
+      "codeSnippet": "pragma solidity ^0.8.20;",
+      "suggestedFix": "Use `pragma solidity 0.8.24;` (or your exact target).",
+      "references": [
+        "https://swcregistry.io/docs/SWC-103"
+      ]
+    }
+  ],
+  "summary": {
+    "critical": 2,
+    "high": 0,
+    "medium": 0,
+    "low": 1,
+    "info": 0
+  },
+  "usage": {
+    "promptTokens": 3628,
+    "completionTokens": 402,
+    "totalTokens": 4030
+  }
+}
