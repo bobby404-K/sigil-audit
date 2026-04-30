@@ -33,8 +33,11 @@ export async function scanCommand(
   targetPath: string,
   options: ScanCommandOptions,
 ): Promise<void> {
-  const target = path.resolve(targetPath);
-  const outDir = path.resolve(options.out ?? DEFAULT_OUT);
+  // Honor INIT_CWD when set (pnpm/npm script case): resolve paths relative
+  // to where the user actually typed the command, not where the script ran.
+  const baseCwd = process.env.INIT_CWD ?? process.cwd();
+  const target = path.resolve(baseCwd, targetPath);
+  const outDir = path.resolve(baseCwd, options.out ?? DEFAULT_OUT);
 
   let files: string[];
   try {
