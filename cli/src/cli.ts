@@ -1,9 +1,15 @@
 /**
  * Sigil CLI — commander setup. Routes subcommands to handler modules.
+ *
+ * Behavior:
+ *   - `sigil` (no args) and TTY → interactive wizard
+ *   - `sigil interactive` → interactive wizard (explicit)
+ *   - `sigil scan <path>` → scan in script mode (D2 pipeline)
  */
 
 import { Command } from "commander";
 import { scanCommand } from "./commands/scan.js";
+import { interactiveWizard } from "./commands/interactive.js";
 
 const VERSION = "0.1.0-alpha.1";
 
@@ -13,11 +19,28 @@ export async function runCli(argv: string[]): Promise<void> {
   program
     .name("sigil")
     .description("◈ AI-powered multi-chain smart contract auditor.")
-    .version(VERSION, "-v, --version", "Show version");
+    .version(VERSION, "-v, --version", "Show version")
+    .option("-i, --interactive", "Force interactive wizard")
+    // When called with no subcommand, run the wizard (TTY only).
+    .action(async (opts: { interactive?: boolean }) => {
+      if (opts.interactive || process.stdin.isTTY) {
+        await interactiveWizard();
+      } else {
+        program.help();
+      }
+    });
+
+  program
+    .command("interactive")
+    .alias("wizard")
+    .description("Open the interactive audit wizard")
+    .action(async () => {
+      await interactiveWizard();
+    });
 
   program
     .command("scan")
-    .description("Audit Solidity files at <path>")
+    .description("Audit Solidity files at <path> (script mode)")
     .argument("<path>", "Path to a .sol file or directory containing .sol files")
     .option("--mock", "Force mock mode (no MiMo API calls)")
     .option("--out <dir>", "Output directory for reports", "./.sigil")
@@ -34,7 +57,8 @@ export async function runCli(argv: string[]): Promise<void> {
     "after",
     `
 Examples:
-  $ sigil scan ./contracts
+  $ sigil                                  # interactive wizard
+  $ sigil scan ./contracts                 # script mode
   $ sigil scan ./Vault.sol --mock
   $ sigil scan ./contracts --share --out=./reports
 
