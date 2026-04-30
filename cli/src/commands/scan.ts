@@ -23,6 +23,7 @@ import {
   printOutro,
   writeMarkdownReport,
   writeJsonReport,
+  shareReport,
 } from "../output/index.js";
 import type { AuditPass, AuditReport } from "../types.js";
 
@@ -162,7 +163,18 @@ export async function scanCommand(
   }
 
   if (options.share) {
-    log.dim("[D4 stub] --share flag: web upload not yet implemented.");
+    try {
+      const result = await shareReport(report);
+      log.info("");
+      log.info(
+        `  ${chalk.cyan("⚯")} Shared: ${chalk.bold.underline(result.url)}`,
+      );
+    } catch (err) {
+      log.warn(
+        `Could not upload report: ${(err as Error).message}. ` +
+          `Local files saved to ${path.relative(baseCwd, outDir) || outDir}.`,
+      );
+    }
   }
 
   return report;
