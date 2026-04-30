@@ -1,0 +1,16 @@
+node_modules
+dist
+.env
+.env.local
+.env.*.local
+*.log
+.DS_Store
+.vercel
+.next
+out
+build
+coverage
+.cache
+.turbo
+sigil-report-*.md
+sigil-report-*.json

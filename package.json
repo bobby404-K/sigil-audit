@@ -1,0 +1,25 @@
+{
+  "name": "sigil-monorepo",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Sigil — A sigil for every smart contract. AI-powered multi-chain audit.",
+  "packageManager": "pnpm@9.15.9",
+  "license": "MIT",
+  "homepage": "https://github.com/deranalabs/sigil-audit",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/deranalabs/sigil-audit.git"
+  },
+  "bugs": {
+    "url": "https://github.com/deranalabs/sigil-audit/issues"
+  },
+  "scripts": {
+    "build": "pnpm -r build",
+    "dev": "pnpm -C cli dev",
+    "scan": "pnpm -C cli scan",
+    "typecheck": "pnpm -r typecheck"
+  },
+  "devDependencies": {
+    "typescript": "^5.6.3"
+  }
+}

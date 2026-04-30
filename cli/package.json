@@ -1,0 +1,61 @@
+{
+  "name": "sigil",
+  "version": "0.1.0-alpha.1",
+  "description": "AI-powered multi-chain smart contract auditor. A sigil for every contract.",
+  "license": "MIT",
+  "type": "module",
+  "homepage": "https://github.com/deranalabs/sigil-audit",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/deranalabs/sigil-audit.git",
+    "directory": "cli"
+  },
+  "bugs": {
+    "url": "https://github.com/deranalabs/sigil-audit/issues"
+  },
+  "author": "Sigil contributors",
+  "bin": {
+    "sigil": "./dist/bin/sigil.js"
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "tsc",
+    "dev": "tsx src/bin/sigil.ts",
+    "scan": "tsx src/bin/sigil.ts scan",
+    "clean": "rm -rf dist",
+    "typecheck": "tsc --noEmit"
+  },
+  "keywords": [
+    "audit",
+    "smart-contract",
+    "security",
+    "solidity",
+    "ai",
+    "mimo",
+    "evm",
+    "web3"
+  ],
+  "dependencies": {
+    "@solidity-parser/parser": "^0.18.0",
+    "boxen": "^8.0.1",
+    "chalk": "^5.3.0",
+    "commander": "^12.1.0",
+    "dotenv": "^16.4.5",
+    "fast-glob": "^3.3.2",
+    "ora": "^8.1.1"
+  },
+  "devDependencies": {
+    "@types/node": "^22.7.5",
+    "tsx": "^4.19.1",
+    "typescript": "^5.6.3"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
