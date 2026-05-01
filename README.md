@@ -5,7 +5,6 @@
 
 [![npm version](https://img.shields.io/npm/v/sigil.svg)](https://www.npmjs.com/package/sigil)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-[![CI](https://github.com/deranalabs/sigil-audit/actions/workflows/ci.yml/badge.svg)](https://github.com/deranalabs/sigil-audit/actions/workflows/ci.yml)
 [![Powered by Xiaomi MiMo](https://img.shields.io/badge/Powered%20by-Xiaomi%20MiMo-orange)](https://mimo.xiaomi.com/)
 
 Sigil runs three specialized reasoning passes over every Solidity file —

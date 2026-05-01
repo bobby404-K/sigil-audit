@@ -5,7 +5,6 @@
 
 [![npm version](https://img.shields.io/npm/v/sigil.svg)](https://www.npmjs.com/package/sigil)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-[![CI](https://github.com/deranalabs/sigil-audit/actions/workflows/ci.yml/badge.svg)](https://github.com/deranalabs/sigil-audit/actions/workflows/ci.yml)
 
 Sigil runs **three specialized reasoning agents per file** — vulnerability,
 gas, and best-practices — plus a synthesizer that aggregates findings into
