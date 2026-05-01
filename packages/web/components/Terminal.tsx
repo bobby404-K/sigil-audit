@@ -37,7 +37,7 @@ const SCRIPT: Step[] = [
     type: "out",
     spans: [
       { text: "◈ Sigil", cls: "text-ember-soft font-bold" },
-      { text: " v0.1.0-alpha.1", cls: "text-bone-faint" },
+      { text: " v0.1.0-alpha.3", cls: "text-bone-faint" },
     ],
   },
   { type: "out", spans: [{ text: "  ./contracts", cls: "text-bone-faint" }] },
@@ -53,8 +53,8 @@ const SCRIPT: Step[] = [
     type: "out",
     spans: [
       { text: "  Mode:         ", cls: "text-bone-faint" },
-      { text: "mock", cls: "text-gold" },
-      { text: " (no MIMO_API_KEY set)", cls: "text-bone-faint" },
+      { text: "real", cls: "text-emerald-400" },
+      { text: " (MiMo API)", cls: "text-bone-faint" },
     ],
   },
   {
@@ -95,18 +95,24 @@ const SCRIPT: Step[] = [
       { text: "   " },
       { text: "⚠ 2", cls: "text-sev-high font-bold" },
       { text: "   " },
-      { text: "▲ 2", cls: "text-sev-medium font-bold" },
+      { text: "▲ 4", cls: "text-sev-medium font-bold" },
       { text: "   " },
-      { text: "○ 3", cls: "text-sev-low" },
+      { text: "○ 6", cls: "text-sev-low" },
       { text: "   " },
-      { text: "· 0", cls: "text-sev-info" },
+      { text: "· 8", cls: "text-sev-info" },
     ],
   },
   {
     type: "out",
     spans: [
-      { text: "    3 files · 120 LOC · 6.9s · ", cls: "text-bone-faint" },
-      { text: "5,897 tokens", cls: "text-bone-dim" },
+      { text: "    3 files · 120 LOC · 32.4s · ", cls: "text-bone-faint" },
+      { text: "22,761 tokens", cls: "text-bone-dim" },
+    ],
+  },
+  {
+    type: "out",
+    spans: [
+      { text: "    mimo-v2.5-pro · 3-pass audit", cls: "text-bone-faint" },
     ],
   },
   { type: "out", spans: [] },
