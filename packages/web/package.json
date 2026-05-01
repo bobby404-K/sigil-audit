@@ -11,10 +11,11 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@vercel/kv": "^3.0.0",
+    "nanoid": "^5.0.9",
     "next": "^15.0.3",
     "react": "^19.0.0",
-    "react-dom": "^19.0.0",
-    "nanoid": "^5.0.9"
+    "react-dom": "^19.0.0"
   },
   "devDependencies": {
     "@types/node": "^22.7.5",
