@@ -34,7 +34,7 @@ export interface MimoClientOptions {
   mock?: boolean;
 }
 
-const DEFAULT_BASE_URL = "https://platform.xiaomimimo.com/v1";
+const DEFAULT_BASE_URL = "https://api.xiaomimimo.com/v1";
 const DEFAULT_MODEL = "mimo-v2.5-pro";
 
 export class MimoClient {

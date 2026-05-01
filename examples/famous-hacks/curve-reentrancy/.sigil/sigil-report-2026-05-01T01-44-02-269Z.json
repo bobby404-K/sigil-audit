@@ -1,0 +1,277 @@
+{
+  "meta": {
+    "sigilVersion": "0.1.0-alpha.1",
+    "project": "curve-reentrancy",
+    "chain": "evm",
+    "timestamp": "2026-05-01T01:44:02.269Z",
+    "durationMs": 49741,
+    "model": "mimo-v2.5-pro",
+    "passes": [
+      "vulnerability",
+      "gas",
+      "best-practices"
+    ]
+  },
+  "files": [
+    {
+      "path": "/Users/derana/CodeDerana/sigil/examples/famous-hacks/curve-reentrancy/CurveLikePool.sol",
+      "loc": 84,
+      "contracts": [
+        "CurveLikePool"
+      ],
+      "functions": 5
+    }
+  ],
+  "findings": [
+    {
+      "id": "d0f80ac3-641b-4503-96ee-84fc0e346165",
+      "severity": "critical",
+      "category": "vulnerability",
+      "title": "Reentrancy in removeLiquidity — external call before state update",
+      "description": "removeLiquidity sends ETH to msg.sender via a low-level call on line 55 before updating balances and totalSupply on lines 59-60. A malicious contract can reenter removeLiquidity repeatedly, draining the pool because its balance is never decremented until after all reentrant calls complete.",
+      "file": "/Users/derana/CodeDerana/sigil/examples/famous-hacks/curve-reentrancy/CurveLikePool.sol",
+      "line": 50,
+      "endLine": 62,
+      "codeSnippet": "    function removeLiquidity(uint256 amount) external {\n        uint256 balance = balances[msg.sender];\n        require(balance >= amount, \"insufficient liquidity\");\n\n        // ⚠ external call FIRST — triggers fallback in malicious recipient\n        (bool ok, ) = msg.sender.call{value: amount}(\"\");\n        require(ok, \"transfer failed\");\n\n        // state update AFTER — reentrancy already drained the pool\n        balances[msg.sender] = balance - amount;\n        totalSupply -= amount;\n        emit LiquidityRemoved(msg.sender, amount);\n    }",
+      "suggestedFix": "Update state before the external call (CEI pattern):\n\nbalances[msg.sender] = balance - amount;\ntotalSupply -= amount;\nemit LiquidityRemoved(msg.sender, amount);\n(bool ok, ) = msg.sender.call{value: amount}(\"\");\nrequire(ok, \"transfer failed\");\n\nAdditionally, add a reentrancy guard (e.g., OpenZeppelin's ReentrancyGuard) to all state-mutating functions.",
+      "references": [
+        "https://swcregistry.io/docs/SWC-107",
+        "https://hackmd.io/@vyperlang/HJUgNMhs2"
+      ]
+    },
+    {
+      "id": "c58c177a-a98f-4318-990d-50696b19d9ca",
+      "severity": "critical",
+      "category": "vulnerability",
+      "title": "Reentrancy in removeLiquidityImbalance — external call before state update",
+      "description": "removeLiquidityImbalance sends ETH to msg.sender on line 75 before updating balances and totalSupply on lines 78-79. The same reentrancy drain applies. Furthermore, cross-function reentrancy is possible: an attacker can reenter removeLiquidity from removeLiquidityImbalance and vice versa since both read and write the same storage slots without any lock.",
+      "file": "/Users/derana/CodeDerana/sigil/examples/famous-hacks/curve-reentrancy/CurveLikePool.sol",
+      "line": 69,
+      "endLine": 80,
+      "codeSnippet": "    function removeLiquidityImbalance(uint256 amount, uint256 minOut) external {\n        require(amount >= minOut, \"slippage\");\n        uint256 balance = balances[msg.sender];\n        require(balance >= amount, \"insufficient\");\n\n        // again — external call before bookkeeping\n        (bool ok, ) = msg.sender.call{value: amount}(\"\");\n        require(ok, \"transfer failed\");\n\n        balances[msg.sender] = balance - amount;\n        totalSupply -= amount;\n    }",
+      "suggestedFix": "Apply CEI pattern — update balances and totalSupply before the external call. Also add a shared reentrancy guard covering both removeLiquidity and removeLiquidityImbalance to prevent cross-function reentrancy.",
+      "references": [
+        "https://swcregistry.io/docs/SWC-107"
+      ]
+    },
+    {
+      "id": "97dad0dd-ae35-4bb8-9048-fb8f776002a8",
+      "severity": "medium",
+      "category": "vulnerability",
+      "title": "No reentrancy guard — cross-function reentrancy between withdrawal functions",
+      "description": "Both removeLiquidity and removeLiquidityImbalance share the same state variables (balances, totalSupply) and perform external calls. Even if one function were fixed with CEI, a malicious contract could reenter through the other function, exploiting the shared state. There is no mutex or reentrancy guard anywhere in the contract.",
+      "file": "/Users/derana/CodeDerana/sigil/examples/famous-hacks/curve-reentrancy/CurveLikePool.sol",
+      "line": 21,
+      "endLine": 83,
+      "codeSnippet": "contract CurveLikePool {\n    address public lpToken;\n    mapping(address => uint256) public balances;\n    uint256 public totalSupply;\n\n    event LiquidityAdded(address indexed user, uint256 amount);\n    event LiquidityRemoved(address indexed user, uint256 amount);\n\n    constructor(address _lpToken) {\n        lpToken = _lpToken;\n    }\n\n    function addLiquidity() external payable {\n        require(msg.value > 0, \"zero deposit\");\n        balances[msg.sender] += msg.value;\n        totalSupply += msg.value;\n        emit LiquidityAdded(msg.sender, msg.value);\n    }\n\n    /// @dev VULNERABILITY: reentrancy via the external ETH transfer + LP\n    ///      token interactions. The state update happens AFTER the call,\n    ///      so a malicious receiver can reenter and withdraw repeatedly\n    ///      before `balances[msg.sender]` is decremented.\n    ///\n    ///      Original Curve incident: the Vyper-generated `@nonreentrant`\n    ///      lock was malformed across the same lock name on different\n    ///      functions, so cross-function reentrancy was possible. Same\n    ///      class of bug; this Solidity version makes the pattern\n    ///      explicit for an AI auditor to spot.\n    function removeLiquidity(uint256 amount) external {\n        uint256 balance = balances[msg.sender];\n        require(balance >= amount, \"insufficient liquidity\");\n\n        // ⚠ external call FIRST — triggers fallback in malicious recipient\n        (bool ok, ) = msg.sender.call{value: amount}(\"\");\n        require(ok, \"transfer failed\");\n\n        // state update AFTER — reentrancy already drained the pool\n        balances[msg.sender] = balance - amount;\n        totalSupply -= amount;\n        emit LiquidityRemoved(msg.sender, amount);\n    }\n\n    /// @dev VULNERABILITY: same reentrancy pattern, different function.\n    ///      In the real Curve incident, the @nonreentrant lock on\n    ///      `removeLiquidity` and `addLiquidity` was malformed, so the\n    ///      attacker could reenter from one into the other. We mirror\n    ///      that by having BOTH functions read+write the same state.\n    function removeLiquidityImbalance(uint256 amount, uint256 minOut) external {\n        require(amount >= minOut, \"slippage\");\n        uint256 balance = balances[msg.sender];\n        require(balance >= amount, \"insufficient\");\n\n        // again — external call before bookkeeping\n        (bool ok, ) = msg.sender.call{value: amount}(\"\");\n        require(ok, \"transfer failed\");\n\n        balances[msg.sender] = balance - amount;\n        totalSupply -= amount;\n    }\n\n    receive() external payable {}\n}",
+      "suggestedFix": "Import and inherit OpenZeppelin's ReentrancyGuard, and apply the nonReentrant modifier to addLiquidity, removeLiquidity, and removeLiquidityImbalance.",
+      "references": [
+        "https://swcregistry.io/docs/SWC-107",
+        "https://docs.openzeppelin.com/contracts/5.x/api/utils#ReentrancyGuard"
+      ]
+    },
+    {
+      "id": "fbe1a232-300f-4534-b615-b85fd30e85cb",
+      "severity": "low",
+      "category": "vulnerability",
+      "title": "Unchecked return value of low-level call is handled but pattern is fragile",
+      "description": "The require(ok, ...) on lines 56 and 76 does check the return value, so this is not an unchecked-call bug per se. However, using msg.sender.call{value} is the root enabler of the reentrancy; consider using transfer or, better yet, the CEI pattern with a reentrancy guard to eliminate the attack surface entirely.",
+      "file": "/Users/derana/CodeDerana/sigil/examples/famous-hacks/curve-reentrancy/CurveLikePool.sol",
+      "line": 55,
+      "endLine": 56,
+      "codeSnippet": "        (bool ok, ) = msg.sender.call{value: amount}(\"\");\n        require(ok, \"transfer failed\");",
+      "suggestedFix": "Restructure to CEI pattern and add a reentrancy guard. If ETH transfer is still needed post-CEI, call{value} is acceptable but the guard makes it safe.",
+      "references": [
+        "https://swcregistry.io/docs/SWC-107"
+      ]
+    },
+    {
+      "id": "1c1e13db-12b6-4db4-ad79-2d79f088e166",
+      "severity": "info",
+      "category": "best-practice",
+      "title": "Floating pragma should be locked for production contracts",
+      "description": "The pragma uses ^0.8.20 which allows any 0.8.x compiler >= 0.8.20. For production contracts, the pragma should be locked to a specific compiler version to ensure deterministic compilation and avoid unexpected behavior from compiler updates.",
+      "file": "/Users/derana/CodeDerana/sigil/examples/famous-hacks/curve-reentrancy/CurveLikePool.sol",
+      "line": 2,
+      "endLine": 2,
+      "codeSnippet": "pragma solidity ^0.8.20;",
+      "suggestedFix": "Change `pragma solidity ^0.8.20;` to `pragma solidity 0.8.20;` (or the exact version used for testing/deployment).",
+      "references": [
+        "https://docs.soliditylang.org/en/latest/layout-of-source-files.html#pragma"
+      ]
+    },
+    {
+      "id": "f5877146-b39a-47ab-b970-0bd402500ecd",
+      "severity": "info",
+      "category": "code-quality",
+      "title": "Contract-level NatSpec missing @author and @dev tags",
+      "description": "The contract has a @title and @notice but is missing @author and a general @dev tag summarifying the contract's purpose and known limitations beyond the vulnerability note.",
+      "file": "/Users/derana/CodeDerana/sigil/examples/famous-hacks/curve-reentrancy/CurveLikePool.sol",
+      "line": 4,
+      "endLine": 20,
+      "codeSnippet": "/// @title CurveLikePool — DELIBERATELY VULNERABLE for Sigil demo\n/// @notice A simplified Solidity port of the bug pattern that drained\n///         multiple Curve pools (alETH-ETH, msETH-ETH, pETH-ETH, CRV-ETH)\n///         in July 2023, totaling ~$73M.\n///\n///         The original incident was a Vyper compiler bug that produced\n///         malformed reentrancy locks. The pattern below is the same in\n///         spirit: a withdrawal flow that performs an external transfer\n///         BEFORE updating internal balances, allowing a malicious LP\n///         token's `transferFrom` (or callback) to reenter `removeLiquidity`\n///         and drain the pool multiple times in one transaction.\n///\n///         Real-world attack write-ups:\n///         - https://hackmd.io/@vyperlang/HJUgNMhs2\n///         - https://twitter.com/danielvf/status/1685212354497867776\n///\n///         Do NOT deploy.",
+      "suggestedFix": "Add `/// @author [Author Name]` and `/// @dev This is a deliberately vulnerable demo contract. Not for production use.` to the contract-level NatSpec.",
+      "references": [
+        "https://docs.soliditylang.org/en/latest/natspec-format.html"
+      ]
+    },
+    {
+      "id": "8faf1839-3d5e-4a68-929c-b89949c6839c",
+      "severity": "info",
+      "category": "best-practice",
+      "title": "Missing NatSpec on constructor",
+      "description": "The constructor accepts an `_lpToken` address parameter but has no NatSpec documentation. Public/external interfaces and constructors should have @param and @notice tags for clarity.",
+      "file": "/Users/derana/CodeDerana/sigil/examples/famous-hacks/curve-reentrancy/CurveLikePool.sol",
+      "line": 29,
+      "endLine": 31,
+      "codeSnippet": "    constructor(address _lpToken) {\n        lpToken = _lpToken;\n    }",
+      "suggestedFix": "Add NatSpec: `/// @notice Initializes the pool with the LP token address.\\n/// @param _lpToken Address of the LP token contract.`",
+      "references": [
+        "https://docs.soliditylang.org/en/latest/natspec-format.html"
+      ]
+    },
+    {
+      "id": "3419b0a0-ac9d-4f01-bcb0-934a2f309c4d",
+      "severity": "info",
+      "category": "best-practice",
+      "title": "Missing zero-address validation in constructor",
+      "description": "The constructor does not validate that `_lpToken` is not the zero address. Setting `lpToken` to address(0) would be a misconfiguration that is hard to detect later.",
+      "file": "/Users/derana/CodeDerana/sigil/examples/famous-hacks/curve-reentrancy/CurveLikePool.sol",
+      "line": 29,
+      "endLine": 31,
+      "codeSnippet": "    constructor(address _lpToken) {\n        lpToken = _lpToken;\n    }",
+      "suggestedFix": "Add `require(_lpToken != address(0), \"zero address\");` as the first line of the constructor body.",
+      "references": [
+        "https://github.com/OpenZeppelin/openzeppelin-contracts/blob/master/contracts/utils/Address.sol"
+      ]
+    },
+    {
+      "id": "1a900ca0-ee3c-46b2-87d4-3f2a164095df",
+      "severity": "info",
+      "category": "best-practice",
+      "title": "Missing NatSpec on addLiquidity function",
+      "description": "The `addLiquidity` function is external and modifies state but has no NatSpec. Users and integrators need documentation on expected behavior and parameters.",
+      "file": "/Users/derana/CodeDerana/sigil/examples/famous-hacks/curve-reentrancy/CurveLikePool.sol",
+      "line": 33,
+      "endLine": 38,
+      "codeSnippet": "    function addLiquidity() external payable {\n        require(msg.value > 0, \"zero deposit\");\n        balances[msg.sender] += msg.value;\n        totalSupply += msg.value;\n        emit LiquidityAdded(msg.sender, msg.value);\n    }",
+      "suggestedFix": "Add `/// @notice Deposit ETH into the pool to receive LP shares.\\n/// @dev Reverts if msg.value is zero.` above the function.",
+      "references": [
+        "https://docs.soliditylang.org/en/latest/natspec-format.html"
+      ]
+    },
+    {
+      "id": "8588b0d5-df3c-4185-a799-8b715cb3b703",
+      "severity": "info",
+      "category": "gas-optimization",
+      "title": "Use custom errors instead of require strings",
+      "description": "require with string messages costs extra gas for deployment and runtime (ABI-encoding the string). Custom errors (introduced in Solidity 0.8.4) are cheaper in both bytecode size and runtime gas.",
+      "file": "/Users/derana/CodeDerana/sigil/examples/famous-hacks/curve-reentrancy/CurveLikePool.sol",
+      "line": 34,
+      "endLine": 34,
+      "codeSnippet": "        require(msg.value > 0, \"zero deposit\");",
+      "suggestedFix": "Replace `require(msg.value > 0, \"zero deposit\")` with `if (msg.value == 0) revert ZeroDeposit();` and define `error ZeroDeposit();` at the contract level. Apply the same pattern to all require statements on lines 34, 52, 56, 70, 72, and 76.",
+      "references": [
+        "https://blog.soliditylang.org/2021/04/21/custom-errors/"
+      ]
+    },
+    {
+      "id": "f0177770-afd9-42f0-9ee5-0639ec660cfe",
+      "severity": "info",
+      "category": "best-practice",
+      "title": "Magic number '0' in require message could use named constant",
+      "description": "The `require(msg.value > 0, \"zero deposit\")` check uses a literal 0. While acceptable for simple comparisons, if this pattern is repeated or the threshold changes, a named constant improves maintainability.",
+      "file": "/Users/derana/CodeDerana/sigil/examples/famous-hacks/curve-reentrancy/CurveLikePool.sol",
+      "line": 34,
+      "endLine": 34,
+      "codeSnippet": "        require(msg.value > 0, \"zero deposit\");",
+      "suggestedFix": "This is a minor style point. Optionally define `uint256 private constant MIN_DEPOSIT = 0;` if the minimum is expected to change, otherwise this is acceptable as-is.",
+      "references": []
+    },
+    {
+      "id": "ebb9b9c7-b9ff-4b48-ab0f-bbc55029c9c1",
+      "severity": "info",
+      "category": "gas-optimization",
+      "title": "Use unchecked block for safe subtraction",
+      "description": "On line 59, `balance - amount` cannot underflow because it is guarded by `require(balance >= amount)` on line 52. Wrapping it in unchecked saves ~20 gas per call by skipping the compiler's overflow check. Same applies to lines 60, 78, and 79.",
+      "file": "/Users/derana/CodeDerana/sigil/examples/famous-hacks/curve-reentrancy/CurveLikePool.sol",
+      "line": 59,
+      "endLine": 60,
+      "codeSnippet": "        balances[msg.sender] = balance - amount;\n        totalSupply -= amount;",
+      "suggestedFix": "Wrap the subtraction in an unchecked block:\n```\nunchecked {\n    balances[msg.sender] = balance - amount;\n    totalSupply -= amount;\n}\n```\nApply the same to lines 78-79.",
+      "references": [
+        "https://docs.soliditylang.org/en/latest/control-structures.html#checked-or-unchecked-arithmetic"
+      ]
+    },
+    {
+      "id": "380a805a-4646-4aea-a4f0-a47e6451c162",
+      "severity": "info",
+      "category": "gas-optimization",
+      "title": "Cache totalSupply in local variable for multiple writes",
+      "description": "In `removeLiquidity` and `removeLiquidityImbalance`, `totalSupply` is read from storage and written back once. While only one SSTORE occurs, the pattern of reading `totalSupply` (SLOAD) and then writing it (SSTORE) can be slightly optimized by caching it in a local variable if there were multiple operations. Here the impact is minimal since only one decrement occurs, but for consistency and future-proofing, caching is a common recommendation.",
+      "file": "/Users/derana/CodeDerana/sigil/examples/famous-hacks/curve-reentrancy/CurveLikePool.sol",
+      "line": 60,
+      "endLine": 60,
+      "codeSnippet": "        totalSupply -= amount;",
+      "suggestedFix": "This is a minor point for this contract size. No change strictly required, but if the contract grows, consider: `uint256 _totalSupply = totalSupply; ... unchecked { _totalSupply -= amount; } totalSupply = _totalSupply;`",
+      "references": []
+    },
+    {
+      "id": "f16ea026-a4cb-49af-8fa6-dfd71aa5082c",
+      "severity": "info",
+      "category": "best-practice",
+      "title": "Missing NatSpec on removeLiquidityImbalance function",
+      "description": "The `removeLiquidityImbalance` function is external and has no NatSpec documentation. The `minOut` parameter and slippage behavior should be documented for integrators.",
+      "file": "/Users/derana/CodeDerana/sigil/examples/famous-hacks/curve-reentrancy/CurveLikePool.sol",
+      "line": 69,
+      "endLine": 80,
+      "codeSnippet": "    function removeLiquidityImbalance(uint256 amount, uint256 minOut) external {\n        require(amount >= minOut, \"slippage\");\n        uint256 balance = balances[msg.sender];\n        require(balance >= amount, \"insufficient\");\n\n        // again — external call before bookkeeping\n        (bool ok, ) = msg.sender.call{value: amount}(\"\");\n        require(ok, \"transfer failed\");\n\n        balances[msg.sender] = balance - amount;\n        totalSupply -= amount;\n    }",
+      "suggestedFix": "Add `/// @notice Remove liquidity with a minimum output check.\\n/// @param amount Amount of liquidity to withdraw.\\n/// @param minOut Minimum acceptable output to protect against slippage.`",
+      "references": [
+        "https://docs.soliditylang.org/en/latest/natspec-format.html"
+      ]
+    },
+    {
+      "id": "df25c640-1666-4038-b669-11599d7fa8df",
+      "severity": "info",
+      "category": "best-practice",
+      "title": "Missing event emission in removeLiquidityImbalance",
+      "description": "The `removeLiquidityImbalance` function modifies `balances` and `totalSupply` but does not emit any event, unlike `removeLiquidity` which emits `LiquidityRemoved`. This makes off-chain tracking and debugging harder.",
+      "file": "/Users/derana/CodeDerana/sigil/examples/famous-hacks/curve-reentrancy/CurveLikePool.sol",
+      "line": 69,
+      "endLine": 80,
+      "codeSnippet": "    function removeLiquidityImbalance(uint256 amount, uint256 minOut) external {\n        require(amount >= minOut, \"slippage\");\n        uint256 balance = balances[msg.sender];\n        require(balance >= amount, \"insufficient\");\n\n        // again — external call before bookkeeping\n        (bool ok, ) = msg.sender.call{value: amount}(\"\");\n        require(ok, \"transfer failed\");\n\n        balances[msg.sender] = balance - amount;\n        totalSupply -= amount;\n    }",
+      "suggestedFix": "Add `emit LiquidityRemoved(msg.sender, amount);` after the state updates on line 79.",
+      "references": [
+        "https://docs.soliditylang.org/en/latest/contracts.html#events"
+      ]
+    },
+    {
+      "id": "7846bb95-5843-4dee-a00f-595a27df615b",
+      "severity": "info",
+      "category": "code-quality",
+      "title": "receive() function has no documentation",
+      "description": "The `receive()` function allows the contract to accept plain ETH transfers but has no NatSpec explaining why it exists or under what conditions ETH is expected.",
+      "file": "/Users/derana/CodeDerana/sigil/examples/famous-hacks/curve-reentrancy/CurveLikePool.sol",
+      "line": 82,
+      "endLine": 82,
+      "codeSnippet": "    receive() external payable {}",
+      "suggestedFix": "Add `/// @dev Allows the pool to receive ETH directly (e.g., from LP token callbacks).` above the receive function.",
+      "references": [
+        "https://docs.soliditylang.org/en/latest/contracts.html#receive-ether-function"
+      ]
+    }
+  ],
+  "summary": {
+    "critical": 2,
+    "high": 0,
+    "medium": 1,
+    "low": 1,
+    "info": 12
+  },
+  "usage": {
+    "promptTokens": 5183,
+    "completionTokens": 2779,
+    "totalTokens": 7962
+  }
+}

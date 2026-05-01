@@ -1,0 +1,260 @@
+{
+  "meta": {
+    "sigilVersion": "0.1.0-alpha.1",
+    "project": "nomad-bridge",
+    "chain": "evm",
+    "timestamp": "2026-05-01T01:44:42.455Z",
+    "durationMs": 39042,
+    "model": "mimo-v2.5-pro",
+    "passes": [
+      "vulnerability",
+      "gas",
+      "best-practices"
+    ]
+  },
+  "files": [
+    {
+      "path": "/Users/derana/CodeDerana/sigil/examples/famous-hacks/nomad-bridge/NomadLikeBridge.sol",
+      "loc": 82,
+      "contracts": [
+        "NomadLikeBridge"
+      ],
+      "functions": 5
+    }
+  ],
+  "findings": [
+    {
+      "id": "8010a37d-edea-4abd-a10a-b4b9619cfac4",
+      "severity": "critical",
+      "category": "vulnerability",
+      "title": "initialize() can be called repeatedly, allowing root reset to zero",
+      "description": "The initialize() function has no re-entrancy guard on initialization and never sets initialized = true. Any external caller can invoke initialize(bytes32(0)) at any time, resetting confirmedRoot to zero and enabling the process() exploit.",
+      "file": "/Users/derana/CodeDerana/sigil/examples/famous-hacks/nomad-bridge/NomadLikeBridge.sol",
+      "line": 38,
+      "endLine": 42,
+      "codeSnippet": "    function initialize(bytes32 _confirmedRoot) external {\n        confirmedRoot = _confirmedRoot;\n        // ⚠ missing: require(!initialized, \"already initialized\");\n        // ⚠ missing: initialized = true;\n    }",
+      "suggestedFix": "Add `require(!initialized, \"already initialized\");` at the top of initialize() and set `initialized = true;` after assigning confirmedRoot. Consider restricting to an owner or using OpenZeppelin Initializable.",
+      "references": [
+        "https://swcregistry.io/docs/SWC-105"
+      ]
+    },
+    {
+      "id": "ef3928e2-7ea9-4fd0-a1b8-a6445f68ef25",
+      "severity": "critical",
+      "category": "vulnerability",
+      "title": "process() passes for any message when confirmedRoot is zero",
+      "description": "When confirmedRoot is bytes32(0) (default or after re-initialization), every unprocessed messageHash has messages[messageHash] == bytes32(0) == confirmedRoot, so the require check passes trivially. An attacker can call process() with arbitrary recipient and amount to drain all bridge funds.",
+      "file": "/Users/derana/CodeDerana/sigil/examples/famous-hacks/nomad-bridge/NomadLikeBridge.sol",
+      "line": 60,
+      "endLine": 73,
+      "codeSnippet": "    function process(bytes32 messageHash, address recipient, uint256 amount) external {\n        require(\n            keccak256(abi.encode(messageHash)) == confirmedRoot ||\n                messages[messageHash] == confirmedRoot,\n            \"message not proven\"\n        );\n\n        // ⚠ both sides become bytes32(0) when confirmedRoot is zeroed → always passes\n        // attacker calls with arbitrary recipient + amount → funds released\n\n        messages[messageHash] = confirmedRoot;\n        _release(recipient, amount);\n        emit Processed(messageHash, recipient, amount);\n    }",
+      "suggestedFix": "Add an explicit check that the message was previously proven: `require(messages[messageHash] != bytes32(0), \"message not proven\");` before the existing require. Also ensure confirmedRoot can never be set to bytes32(0) via `require(_confirmedRoot != bytes32(0))` in initialize().",
+      "references": [
+        "https://medium.com/coinmonks/the-nomad-bridge-hack-a-deeper-dive-deb05761d27"
+      ]
+    },
+    {
+      "id": "08110e37-9bd8-4ef1-a46e-830060756e93",
+      "severity": "high",
+      "category": "vulnerability",
+      "title": "No reentrancy protection on _release() call",
+      "description": "process() calls _release() which uses a low-level call to transfer ETH to an arbitrary address. The state update (messages[messageHash] = confirmedRoot) happens before the external call, which is correct CEI ordering, but the function lacks a reentrancy guard. A malicious recipient could re-enter process() with a different messageHash while the first call is still executing, potentially draining funds multiple times before any root update.",
+      "file": "/Users/derana/CodeDerana/sigil/examples/famous-hacks/nomad-bridge/NomadLikeBridge.sol",
+      "line": 75,
+      "endLine": 78,
+      "codeSnippet": "    function _release(address recipient, uint256 amount) internal {\n        (bool ok, ) = recipient.call{value: amount}(\"\");\n        require(ok, \"release failed\");\n    }",
+      "suggestedFix": "Add a ReentrancyGuard (nonReentrant modifier) from OpenZeppelin to the process() function.",
+      "references": [
+        "https://swcregistry.io/docs/SWC-107"
+      ]
+    },
+    {
+      "id": "397c841e-7958-47d0-9ada-51b2f6187e7d",
+      "severity": "medium",
+      "category": "vulnerability",
+      "title": "send() accepts ETH but never credits it to the bridge balance",
+      "description": "The send() function is payable and accepts ETH, but it only emits an event — it never records a deposit or credits the sender. The ETH is effectively trapped in the contract with no accounting, and the messageHash includes block.number making it non-deterministic for the relayer.",
+      "file": "/Users/derana/CodeDerana/sigil/examples/famous-hacks/nomad-bridge/NomadLikeBridge.sol",
+      "line": 44,
+      "endLine": 47,
+      "codeSnippet": "    function send(address recipient, uint256 amount) external payable {\n        bytes32 messageHash = keccak256(abi.encode(recipient, amount, block.number));\n        emit Sent(messageHash, recipient, amount);\n    }",
+      "suggestedFix": "Either remove payable and reject ETH in send(), or properly record deposits in a mapping and ensure the bridge tracks credited amounts.",
+      "references": []
+    },
+    {
+      "id": "fbff6cd8-ff7d-49ec-a4ef-d8e1592deff4",
+      "severity": "medium",
+      "category": "vulnerability",
+      "title": "process() does not mark message as used before releasing funds",
+      "description": "The messages[messageHash] is set to confirmedRoot (which may be zero) before _release(), but this does not prevent replay. If confirmedRoot is zero, messages[messageHash] is set to zero — the same default value — so the same messageHash can be processed again indefinitely.",
+      "file": "/Users/derana/CodeDerana/sigil/examples/famous-hacks/nomad-bridge/NomadLikeBridge.sol",
+      "line": 70,
+      "endLine": 71,
+      "codeSnippet": "        messages[messageHash] = confirmedRoot;\n        _release(recipient, amount);",
+      "suggestedFix": "After processing, set messages[messageHash] to a sentinel non-zero value (e.g., bytes32(uint256(1))) to prevent re-processing: `messages[messageHash] = bytes32(uint256(1));`",
+      "references": [
+        "https://swcregistry.io/docs/SWC-120"
+      ]
+    },
+    {
+      "id": "0a65eb1f-f919-4ae1-9a1d-9704fedf6f4e",
+      "severity": "info",
+      "category": "best-practice",
+      "title": "Floating pragma — should be locked to a specific version",
+      "description": "The pragma uses ^0.8.20 which allows any 0.8.x compiler >= 0.8.20. For production contracts the pragma should be locked (e.g. 0.8.20 without the caret) to ensure reproducible builds.",
+      "file": "/Users/derana/CodeDerana/sigil/examples/famous-hacks/nomad-bridge/NomadLikeBridge.sol",
+      "line": 2,
+      "endLine": 2,
+      "codeSnippet": "pragma solidity ^0.8.20;",
+      "suggestedFix": "Change `pragma solidity ^0.8.20;` to `pragma solidity 0.8.20;`",
+      "references": [
+        "https://docs.soliditylang.org/en/latest/layout-of-source-files.html#pragma"
+      ]
+    },
+    {
+      "id": "d8575a83-5fac-43af-b751-3812daf09de9",
+      "severity": "info",
+      "category": "best-practice",
+      "title": "Missing NatSpec on contract-level state variables",
+      "description": "The public state variables `confirmedRoot`, `messages`, and `initialized` have no NatSpec. Public storage variables generate auto-getters and should be documented.",
+      "file": "/Users/derana/CodeDerana/sigil/examples/famous-hacks/nomad-bridge/NomadLikeBridge.sol",
+      "line": 27,
+      "endLine": 29,
+      "codeSnippet": "    bytes32 public confirmedRoot;\n    mapping(bytes32 => bytes32) public messages;\n    bool public initialized;",
+      "suggestedFix": "Add `/// @notice The currently trusted Merkle root for message verification.` etc. above each variable.",
+      "references": [
+        "https://docs.soliditylang.org/en/latest/natspec-format.html"
+      ]
+    },
+    {
+      "id": "24743744-5f1f-4a6d-b69d-6ce93897e9e2",
+      "severity": "info",
+      "category": "best-practice",
+      "title": "Missing event emission for initialize() state change",
+      "description": "The `initialize` function modifies the critical state variable `confirmedRoot` but emits no event. State changes to governance-critical variables should be logged for off-chain monitoring.",
+      "file": "/Users/derana/CodeDerana/sigil/examples/famous-hacks/nomad-bridge/NomadLikeBridge.sol",
+      "line": 38,
+      "endLine": 42,
+      "codeSnippet": "    function initialize(bytes32 _confirmedRoot) external {\n        confirmedRoot = _confirmedRoot;\n        // ⚠ missing: require(!initialized, \"already initialized\");\n        // ⚠ missing: initialized = true;\n    }",
+      "suggestedFix": "Define and emit an event, e.g. `event RootUpdated(bytes32 newRoot);` inside `initialize()` after setting `confirmedRoot`.",
+      "references": [
+        "https://docs.soliditylang.org/en/latest/contracts.html#events"
+      ]
+    },
+    {
+      "id": "edc4c12f-59a7-4c7d-9423-13941a638b00",
+      "severity": "info",
+      "category": "best-practice",
+      "title": "Missing NatSpec on send() function",
+      "description": "The `send` function is external and has no NatSpec documentation. Public/external functions should have @notice, @param, and @dev tags for consumers and auditors.",
+      "file": "/Users/derana/CodeDerana/sigil/examples/famous-hacks/nomad-bridge/NomadLikeBridge.sol",
+      "line": 44,
+      "endLine": 47,
+      "codeSnippet": "    function send(address recipient, uint256 amount) external payable {\n        bytes32 messageHash = keccak256(abi.encode(recipient, amount, block.number));\n        emit Sent(messageHash, recipient, amount);\n    }",
+      "suggestedFix": "Add NatSpec: `/// @notice Lock funds and emit a cross-chain message hash.\\n/// @param recipient Destination address on the target chain.\\n/// @param amount Amount of ETH to bridge.`",
+      "references": [
+        "https://docs.soliditylang.org/en/latest/natspec-format.html"
+      ]
+    },
+    {
+      "id": "6103bc97-2d58-46d3-a898-aec68b70f9f1",
+      "severity": "info",
+      "category": "best-practice",
+      "title": "Missing input validation: zero-address check on recipient",
+      "description": "Neither `send()` nor `process()` validate that `recipient` is not the zero address. Sending funds to address(0) would permanently burn them.",
+      "file": "/Users/derana/CodeDerana/sigil/examples/famous-hacks/nomad-bridge/NomadLikeBridge.sol",
+      "line": 44,
+      "endLine": 44,
+      "codeSnippet": "    function send(address recipient, uint256 amount) external payable {",
+      "suggestedFix": "Add `require(recipient != address(0), \"zero recipient\");` at the top of both `send` and `process`.",
+      "references": [
+        "https://github.com/OpenZeppelin/openzeppelin-contracts/blob/master/contracts/utils/Address.sol"
+      ]
+    },
+    {
+      "id": "6a2e608d-a266-4c14-a938-61e60893c912",
+      "severity": "info",
+      "category": "best-practice",
+      "title": "Missing input validation: zero-amount check",
+      "description": "Neither `send()` nor `process()` validate that `amount > 0`. Processing a zero-amount message wastes gas and emits a misleading event.",
+      "file": "/Users/derana/CodeDerana/sigil/examples/famous-hacks/nomad-bridge/NomadLikeBridge.sol",
+      "line": 44,
+      "endLine": 44,
+      "codeSnippet": "    function send(address recipient, uint256 amount) external payable {",
+      "suggestedFix": "Add `require(amount > 0, \"zero amount\");` at the top of both `send` and `process`.",
+      "references": []
+    },
+    {
+      "id": "c6912f5f-d6fe-4acb-852c-c1b7738e71cd",
+      "severity": "info",
+      "category": "best-practice",
+      "title": "Missing NatSpec on process() function",
+      "description": "The `process` function is external and only has a `@dev` comment describing the vulnerability. It lacks standard `@notice`, `@param`, and `@return` NatSpec tags.",
+      "file": "/Users/derana/CodeDerana/sigil/examples/famous-hacks/nomad-bridge/NomadLikeBridge.sol",
+      "line": 60,
+      "endLine": 73,
+      "codeSnippet": "    function process(bytes32 messageHash, address recipient, uint256 amount) external {\n        require(\n            keccak256(abi.encode(messageHash)) == confirmedRoot ||\n                messages[messageHash] == confirmedRoot,\n            \"message not proven\"\n        );\n\n        // ⚠ both sides become bytes32(0) when confirmedRoot is zeroed → always passes\n        // attacker calls with arbitrary recipient + amount → funds released\n\n        messages[messageHash] = confirmedRoot;\n        _release(recipient, amount);\n        emit Processed(messageHash, recipient, amount);\n    }",
+      "suggestedFix": "Add `/// @notice Verify a cross-chain message and release funds to the recipient.\\n/// @param messageHash The hash of the proven message.\\n/// @param recipient Address to receive the bridged funds.\\n/// @param amount Amount of ETH to release.`",
+      "references": [
+        "https://docs.soliditylang.org/en/latest/natspec-format.html"
+      ]
+    },
+    {
+      "id": "5456b947-128e-4240-bdd6-dbb067b88a56",
+      "severity": "info",
+      "category": "best-practice",
+      "title": "Magic string in require error messages",
+      "description": "Error strings like `\"message not proven\"` and `\"release failed\"` are inline literals. Consider using custom errors (Solidity 0.8.4+) for gas efficiency and clearer error taxonomy.",
+      "file": "/Users/derana/CodeDerana/sigil/examples/famous-hacks/nomad-bridge/NomadLikeBridge.sol",
+      "line": 64,
+      "endLine": 64,
+      "codeSnippet": "            \"message not proven\"",
+      "suggestedFix": "Replace with custom errors, e.g. `error MessageNotProven(); ... revert MessageNotProven();`",
+      "references": [
+        "https://blog.soliditylang.org/2021/04/21/custom-errors/"
+      ]
+    },
+    {
+      "id": "138c7885-36b9-41f0-9542-d83df757ddf4",
+      "severity": "info",
+      "category": "best-practice",
+      "title": "Missing NatSpec on _release() internal function",
+      "description": "The `_release` internal helper has no documentation. Internal functions used for critical fund transfers should be documented for clarity.",
+      "file": "/Users/derana/CodeDerana/sigil/examples/famous-hacks/nomad-bridge/NomadLikeBridge.sol",
+      "line": 75,
+      "endLine": 78,
+      "codeSnippet": "    function _release(address recipient, uint256 amount) internal {\n        (bool ok, ) = recipient.call{value: amount}(\"\");\n        require(ok, \"release failed\");\n    }",
+      "suggestedFix": "Add `/// @dev Transfer ETH to the recipient via a low-level call.`",
+      "references": [
+        "https://docs.soliditylang.org/en/latest/natspec-format.html"
+      ]
+    },
+    {
+      "id": "557cb1ee-1945-4574-b230-fc98b5756e6b",
+      "severity": "info",
+      "category": "best-practice",
+      "title": "Missing NatSpec on receive() function",
+      "description": "The `receive` fallback has no documentation explaining why the contract accepts plain ETH transfers.",
+      "file": "/Users/derana/CodeDerana/sigil/examples/famous-hacks/nomad-bridge/NomadLikeBridge.sol",
+      "line": 80,
+      "endLine": 80,
+      "codeSnippet": "    receive() external payable {}",
+      "suggestedFix": "Add `/// @dev Allow the contract to receive ETH so it can hold bridge funds.`",
+      "references": [
+        "https://docs.soliditylang.org/en/latest/natspec-format.html"
+      ]
+    }
+  ],
+  "summary": {
+    "critical": 2,
+    "high": 1,
+    "medium": 2,
+    "low": 0,
+    "info": 10
+  },
+  "usage": {
+    "promptTokens": 5291,
+    "completionTokens": 2290,
+    "totalTokens": 7581
+  }
+}

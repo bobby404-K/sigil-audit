@@ -1,0 +1,229 @@
+{
+  "meta": {
+    "sigilVersion": "0.1.0-alpha.1",
+    "project": "wormhole-bridge",
+    "chain": "evm",
+    "timestamp": "2026-05-01T01:45:44.797Z",
+    "durationMs": 34541,
+    "model": "mimo-v2.5-pro",
+    "passes": [
+      "vulnerability",
+      "gas",
+      "best-practices"
+    ]
+  },
+  "files": [
+    {
+      "path": "/Users/derana/CodeDerana/sigil/examples/famous-hacks/wormhole-bridge/WormholeLikeBridge.sol",
+      "loc": 88,
+      "contracts": [
+        "WormholeLikeBridge"
+      ],
+      "functions": 5
+    }
+  ],
+  "findings": [
+    {
+      "id": "c480ef64-5587-480a-b5b2-00c0ed204256",
+      "severity": "critical",
+      "category": "vulnerability",
+      "title": "Missing signature verification allows arbitrary minting",
+      "description": "The `complete` function only checks that v/r/s are non-zero but never calls `ecrecover` to verify the signature was produced by the guardian. An attacker can submit forged parameters with any valid-looking v/r/s values and mint unlimited tokens to any address.",
+      "file": "/Users/derana/CodeDerana/sigil/examples/famous-hacks/wormhole-bridge/WormholeLikeBridge.sol",
+      "line": 49,
+      "endLine": 72,
+      "codeSnippet": "    function complete(\n        address recipient,\n        uint256 amount,\n        bytes32 sourceTxHash,\n        uint8 v,\n        bytes32 r,\n        bytes32 s\n    ) external {\n        require(!processedMessages[sourceTxHash], \"already processed\");\n\n        // ⚠ this looks like a check, but it never validates the message\n        //   payload against the signature. Just non-zero defensive logic.\n        require(v == 27 || v == 28, \"bad v\");\n        require(r != bytes32(0), \"bad r\");\n        require(s != bytes32(0), \"bad s\");\n\n        // missing: bytes32 hash = keccak256(abi.encodePacked(recipient, amount, sourceTxHash));\n        // missing: address signer = ecrecover(hash, v, r, s);\n        // missing: require(signer == guardian, \"invalid signature\");\n\n        processedMessages[sourceTxHash] = true;\n        _mint(recipient, amount);\n        emit Minted(recipient, amount, sourceTxHash);\n    }",
+      "suggestedFix": "Add ecrecover verification: `bytes32 hash = keccak256(abi.encodePacked(recipient, amount, sourceTxHash)); address signer = ecrecover(hash, v, r, s); require(signer == guardian, \"invalid signature\");`",
+      "references": [
+        "https://swcregistry.io/docs/SWC-122"
+      ]
+    },
+    {
+      "id": "2ac9de4a-f971-40b4-af57-42310b63f208",
+      "severity": "critical",
+      "category": "vulnerability",
+      "title": "Missing access control on setGuardian allows guardian takeover",
+      "description": "The `setGuardian` function has no access control — any external caller can replace the guardian address. This means even if signature verification were added, an attacker could first set themselves as guardian and then sign arbitrary mint messages.",
+      "file": "/Users/derana/CodeDerana/sigil/examples/famous-hacks/wormhole-bridge/WormholeLikeBridge.sol",
+      "line": 77,
+      "endLine": 79,
+      "codeSnippet": "    function setGuardian(address newGuardian) external {\n        guardian = newGuardian;\n    }",
+      "suggestedFix": "Add an onlyOwner modifier or restrict to the current guardian: `require(msg.sender == guardian, \"not guardian\");`",
+      "references": [
+        "https://swcregistry.io/docs/SWC-105"
+      ]
+    },
+    {
+      "id": "837674e4-18db-46b1-83e1-9225de9616e5",
+      "severity": "medium",
+      "category": "vulnerability",
+      "title": "Signature replay across chains not mitigated by sourceTxHash alone",
+      "description": "The `processedMessages` mapping uses `sourceTxHash` as key, but there is no chain-id or contract-address binding in the message hash. A valid signature from the guardian on one chain could theoretically be replayed on a deployment of this contract on another chain with the same sourceTxHash.",
+      "file": "/Users/derana/CodeDerana/sigil/examples/famous-hacks/wormhole-bridge/WormholeLikeBridge.sol",
+      "line": 57,
+      "endLine": 71,
+      "codeSnippet": "        require(!processedMessages[sourceTxHash], \"already processed\");\n\n        // ⚠ this looks like a check, but it never validates the message\n        //   payload against the signature. Just non-zero defensive logic.\n        require(v == 27 || v == 28, \"bad v\");\n        require(r != bytes32(0), \"bad r\");\n        require(s != bytes32(0), \"bad s\");\n\n        // missing: bytes32 hash = keccak256(abi.encodePacked(recipient, amount, sourceTxHash));\n        // missing: address signer = ecrecover(hash, v, r, s);\n        // missing: require(signer == guardian, \"invalid signature\");\n\n        processedMessages[sourceTxHash] = true;\n        _mint(recipient, amount);\n        emit Minted(recipient, amount, sourceTxHash);",
+      "suggestedFix": "Include `block.chainid` and the contract's own address in the signed message payload to prevent cross-chain replay: `bytes32 hash = keccak256(abi.encodePacked(block.chainid, address(this), recipient, amount, sourceTxHash));`",
+      "references": [
+        "https://swcregistry.io/docs/SWC-121"
+      ]
+    },
+    {
+      "id": "03480c3f-09d3-4e2e-a815-197a39bd50a9",
+      "severity": "low",
+      "category": "best-practice",
+      "title": "Missing zero-address check in constructor for guardian",
+      "description": "The constructor accepts any address for _guardian including address(0). A zero-address guardian would make signature verification impossible even if the vulnerability were fixed.",
+      "file": "/Users/derana/CodeDerana/sigil/examples/famous-hacks/wormhole-bridge/WormholeLikeBridge.sol",
+      "line": 32,
+      "endLine": 34,
+      "codeSnippet": "    constructor(address _guardian) {\n        guardian = _guardian;\n    }",
+      "suggestedFix": "constructor(address _guardian) {\n    require(_guardian != address(0), \"zero address guardian\");\n    guardian = _guardian;\n}",
+      "references": []
+    },
+    {
+      "id": "b726a625-f8f9-4d9c-8062-babe87b2634a",
+      "severity": "low",
+      "category": "best-practice",
+      "title": "Missing zero-address check for recipient in complete()",
+      "description": "The complete() function does not validate that recipient is non-zero. Minting to address(0) would effectively burn tokens with no recovery path.",
+      "file": "/Users/derana/CodeDerana/sigil/examples/famous-hacks/wormhole-bridge/WormholeLikeBridge.sol",
+      "line": 49,
+      "endLine": 72,
+      "codeSnippet": "    function complete(\n        address recipient,\n        uint256 amount,\n        bytes32 sourceTxHash,\n        uint8 v,\n        bytes32 r,\n        bytes32 s\n    ) external {\n        require(!processedMessages[sourceTxHash], \"already processed\");\n\n        // ⚠ this looks like a check, but it never validates the message\n        //   payload against the signature. Just non-zero defensive logic.\n        require(v == 27 || v == 28, \"bad v\");\n        require(r != bytes32(0), \"bad r\");\n        require(s != bytes32(0), \"bad s\");\n\n        // missing: bytes32 hash = keccak256(abi.encodePacked(recipient, amount, sourceTxHash));\n        // missing: address signer = ecrecover(hash, v, r, s);\n        // missing: require(signer == guardian, \"invalid signature\");\n\n        processedMessages[sourceTxHash] = true;\n        _mint(recipient, amount);\n        emit Minted(recipient, amount, sourceTxHash);\n    }",
+      "suggestedFix": "Add `require(recipient != address(0), \"zero address recipient\");` at the start of the function body.",
+      "references": []
+    },
+    {
+      "id": "8d644694-8703-4fb9-9f56-2285d114dcb9",
+      "severity": "low",
+      "category": "best-practice",
+      "title": "Missing zero-address check in setGuardian()",
+      "description": "setGuardian() allows setting the guardian to address(0) with no validation, which would permanently brick the bridge's ability to verify signatures.",
+      "file": "/Users/derana/CodeDerana/sigil/examples/famous-hacks/wormhole-bridge/WormholeLikeBridge.sol",
+      "line": 77,
+      "endLine": 79,
+      "codeSnippet": "    function setGuardian(address newGuardian) external {\n        guardian = newGuardian;\n    }",
+      "suggestedFix": "function setGuardian(address newGuardian) external {\n    require(newGuardian != address(0), \"zero address guardian\");\n    guardian = newGuardian;\n}",
+      "references": []
+    },
+    {
+      "id": "c4241e69-d968-4185-8e71-44d0750d15b8",
+      "severity": "info",
+      "category": "best-practice",
+      "title": "Floating pragma should be pinned to exact version",
+      "description": "The pragma uses ^0.8.20 which allows any 0.8.x compiler >= 0.8.20. Best practice is to lock the pragma to a specific version (e.g., 0.8.20) to avoid compilation with an untested compiler version.",
+      "file": "/Users/derana/CodeDerana/sigil/examples/famous-hacks/wormhole-bridge/WormholeLikeBridge.sol",
+      "line": 2,
+      "endLine": 2,
+      "codeSnippet": "pragma solidity ^0.8.20;",
+      "suggestedFix": "pragma solidity 0.8.20;",
+      "references": [
+        "https://docs.soliditylang.org/en/latest/layout-of-source-files.html#pragma"
+      ]
+    },
+    {
+      "id": "3e9deb9a-042c-4451-b5e3-0e8cb8cc9269",
+      "severity": "info",
+      "category": "best-practice",
+      "title": "Missing NatSpec on lock() function",
+      "description": "The lock() function is external and payable but has no NatSpec documentation explaining its purpose, parameters, or behavior.",
+      "file": "/Users/derana/CodeDerana/sigil/examples/famous-hacks/wormhole-bridge/WormholeLikeBridge.sol",
+      "line": 36,
+      "endLine": 38,
+      "codeSnippet": "    function lock(bytes32 nonce) external payable {\n        emit Locked(msg.sender, msg.value, nonce);\n    }",
+      "suggestedFix": "Add NatSpec: `/// @notice Lock ETH on this chain to trigger a cross-chain mint on the destination.\\n/// @param nonce Unique identifier for this lock transaction.`",
+      "references": []
+    },
+    {
+      "id": "502535ee-6205-4a87-b18f-5b47014d73de",
+      "severity": "info",
+      "category": "best-practice",
+      "title": "Missing NatSpec on complete() function",
+      "description": "The complete() function is external and handles critical minting logic but lacks NatSpec describing parameters, preconditions, and expected behavior.",
+      "file": "/Users/derana/CodeDerana/sigil/examples/famous-hacks/wormhole-bridge/WormholeLikeBridge.sol",
+      "line": 49,
+      "endLine": 72,
+      "codeSnippet": "    function complete(\n        address recipient,\n        uint256 amount,\n        bytes32 sourceTxHash,\n        uint8 v,\n        bytes32 r,\n        bytes32 s\n    ) external {\n        require(!processedMessages[sourceTxHash], \"already processed\");\n\n        // ⚠ this looks like a check, but it never validates the message\n        //   payload against the signature. Just non-zero defensive logic.\n        require(v == 27 || v == 28, \"bad v\");\n        require(r != bytes32(0), \"bad r\");\n        require(s != bytes32(0), \"bad s\");\n\n        // missing: bytes32 hash = keccak256(abi.encodePacked(recipient, amount, sourceTxHash));\n        // missing: address signer = ecrecover(hash, v, r, s);\n        // missing: require(signer == guardian, \"invalid signature\");\n\n        processedMessages[sourceTxHash] = true;\n        _mint(recipient, amount);\n        emit Minted(recipient, amount, sourceTxHash);\n    }",
+      "suggestedFix": "Add NatSpec documenting each parameter and the function's role in completing a cross-chain transfer.",
+      "references": []
+    },
+    {
+      "id": "9ee40d76-7435-4af6-8d14-fb2dd760575c",
+      "severity": "info",
+      "category": "best-practice",
+      "title": "Magic numbers 27 and 28 for v value",
+      "description": "The values 27 and 28 in the require check for v are magic numbers representing the Ethereum signature recovery id. They should be named constants for readability.",
+      "file": "/Users/derana/CodeDerana/sigil/examples/famous-hacks/wormhole-bridge/WormholeLikeBridge.sol",
+      "line": 61,
+      "endLine": 61,
+      "codeSnippet": "        require(v == 27 || v == 28, \"bad v\");",
+      "suggestedFix": "Define constants: `uint8 constant V_PRE_EIP155 = 27; uint8 constant V_EIP155_OFFSET = 28;` and use them in the require.",
+      "references": []
+    },
+    {
+      "id": "7683d694-96a3-4e99-b65a-ceb9b9f91e94",
+      "severity": "info",
+      "category": "best-practice",
+      "title": "Missing NatSpec on setGuardian() function",
+      "description": "The setGuardian() function is external and modifies a critical state variable but has no NatSpec documentation.",
+      "file": "/Users/derana/CodeDerana/sigil/examples/famous-hacks/wormhole-bridge/WormholeLikeBridge.sol",
+      "line": 77,
+      "endLine": 79,
+      "codeSnippet": "    function setGuardian(address newGuardian) external {\n        guardian = newGuardian;\n    }",
+      "suggestedFix": "Add NatSpec: `/// @notice Update the guardian address authorized to sign bridge messages.\\n/// @param newGuardian The new guardian address.`",
+      "references": []
+    },
+    {
+      "id": "cce6dc5a-4dfc-42bd-99fa-f01e3b2dc740",
+      "severity": "info",
+      "category": "best-practice",
+      "title": "Missing event emission for guardian state change",
+      "description": "setGuardian() modifies the guardian state variable but does not emit an event. All critical state changes should emit events for off-chain monitoring and transparency.",
+      "file": "/Users/derana/CodeDerana/sigil/examples/famous-hacks/wormhole-bridge/WormholeLikeBridge.sol",
+      "line": 77,
+      "endLine": 79,
+      "codeSnippet": "    function setGuardian(address newGuardian) external {\n        guardian = newGuardian;\n    }",
+      "suggestedFix": "Declare and emit a GuardianUpdated event: `event GuardianUpdated(address indexed oldGuardian, address indexed newGuardian);` and emit it in setGuardian().",
+      "references": []
+    },
+    {
+      "id": "22492536-e890-4897-b4bf-274cef91bad3",
+      "severity": "info",
+      "category": "best-practice",
+      "title": "Missing NatSpec on _mint() internal function",
+      "description": "The _mint() internal function has no NatSpec. Internal functions that handle state changes should be documented for maintainability.",
+      "file": "/Users/derana/CodeDerana/sigil/examples/famous-hacks/wormhole-bridge/WormholeLikeBridge.sol",
+      "line": 81,
+      "endLine": 86,
+      "codeSnippet": "    function _mint(address recipient, uint256 amount) internal {\n        // simplified: in reality this would mint wrapped tokens\n        // for the demo, just emit an event\n        recipient;\n        amount;\n    }",
+      "suggestedFix": "Add NatSpec: `/// @dev Mint wrapped tokens to the recipient.\\n/// @param recipient Address to receive minted tokens.\\n/// @param amount Amount of tokens to mint.`",
+      "references": []
+    },
+    {
+      "id": "c2c0e5c8-f6c5-48e5-a088-cd12f520fda5",
+      "severity": "info",
+      "category": "code-quality",
+      "title": "Silent no-op in _mint() with unused parameter suppression",
+      "description": "The _mint() function suppresses unused parameter warnings by referencing `recipient` and `amount` as standalone expressions. This is a code smell; a real implementation should either mint tokens or the function should be clearly marked as a stub.",
+      "file": "/Users/derana/CodeDerana/sigil/examples/famous-hacks/wormhole-bridge/WormholeLikeBridge.sol",
+      "line": 81,
+      "endLine": 86,
+      "codeSnippet": "    function _mint(address recipient, uint256 amount) internal {\n        // simplified: in reality this would mint wrapped tokens\n        // for the demo, just emit an event\n        recipient;\n        amount;\n    }",
+      "suggestedFix": "Either implement actual minting logic or add a clear `// STUB: no-op for demo` comment and use `/* recipient */` syntax for intentional unused params.",
+      "references": []
+    }
+  ],
+  "summary": {
+    "critical": 2,
+    "high": 0,
+    "medium": 1,
+    "low": 3,
+    "info": 8
+  },
+  "usage": {
+    "promptTokens": 5333,
+    "completionTokens": 1885,
+    "totalTokens": 7218
+  }
+}
