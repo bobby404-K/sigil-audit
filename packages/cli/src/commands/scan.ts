@@ -17,6 +17,7 @@ import { detectChain } from "../parsers/chainDetect.js";
 import { log } from "../utils/logger.js";
 import { MimoClient } from "../mimo/client.js";
 import { Auditor, type ProgressEvent } from "../audit/auditor.js";
+import { SIGIL_VERSION } from "../version.js";
 import {
   printSummary,
   printFindings,
@@ -203,7 +204,7 @@ function printHeader(
   passes: AuditPass[],
 ): void {
   log.info("");
-  log.info(chalk.bold.cyan("◈ Sigil") + chalk.dim(" v0.1.0-alpha.1"));
+  log.info(chalk.bold.cyan("◈ Sigil") + chalk.dim(` v${SIGIL_VERSION}`));
   log.dim(`  ${path.relative(process.cwd(), target) || "."}`);
   log.info("");
   log.dim(`  Files found:  ${chalk.bold(fileCount)} Solidity file${fileCount === 1 ? "" : "s"}`);

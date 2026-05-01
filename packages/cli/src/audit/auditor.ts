@@ -6,6 +6,7 @@ import { randomUUID } from "node:crypto";
 import { parseSolidityFile, type ParsedFile } from "../parsers/solidity.js";
 import { MimoClient } from "../mimo/client.js";
 import { buildAuditPrompt } from "./prompts.js";
+import { SIGIL_VERSION } from "../version.js";
 import type {
   AuditPass,
   AuditReport,
@@ -25,7 +26,6 @@ export type ProgressEvent =
   | { type: "pass-done"; file: string; pass: AuditPass; findingCount: number }
   | { type: "file-done"; file: string };
 
-const SIGIL_VERSION = "0.1.0-alpha.1";
 const DEFAULT_PASSES: AuditPass[] = [
   "vulnerability",
   "gas",

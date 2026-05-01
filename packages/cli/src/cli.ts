@@ -11,7 +11,7 @@ import { Command } from "commander";
 import { scanCommand } from "./commands/scan.js";
 import { interactiveWizard } from "./commands/interactive.js";
 
-const VERSION = "0.1.0-alpha.1";
+import { SIGIL_VERSION } from "./version.js";
 
 export async function runCli(argv: string[]): Promise<void> {
   const program = new Command();
@@ -19,7 +19,7 @@ export async function runCli(argv: string[]): Promise<void> {
   program
     .name("sigil")
     .description("◈ AI-powered multi-chain smart contract auditor.")
-    .version(VERSION, "-v, --version", "Show version")
+    .version(SIGIL_VERSION, "-v, --version", "Show version")
     .option("-i, --interactive", "Force interactive wizard")
     // When called with no subcommand, run the wizard (TTY only).
     .action(async (opts: { interactive?: boolean }) => {

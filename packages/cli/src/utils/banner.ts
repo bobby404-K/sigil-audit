@@ -5,6 +5,7 @@
  */
 
 import chalk from "chalk";
+import { SIGIL_VERSION } from "../version.js";
 
 const BANNER_LINES = [
   "",
@@ -17,7 +18,7 @@ const BANNER_LINES = [
   chalk.bold.hex("#fbbf24")("      \\__ \\| | (_ || || |__") +
     chalk.dim("                             "),
   chalk.bold.hex("#fbbf24")("      |___/___\\___|___|____|") +
-    chalk.dim("   v0.1.0-alpha.1"),
+    chalk.dim(`   v${SIGIL_VERSION}`),
   "",
   chalk.dim.italic("      Show me your contracts, and I will reveal their cracks."),
   "",
