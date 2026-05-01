@@ -26,7 +26,7 @@ interface Step {
 
 const SCRIPT: Step[] = [
   { type: "wait", duration: 400 },
-  { type: "cmd", text: "npm i -g sigil" },
+  { type: "cmd", text: "npm i -g sigil-audit" },
   { type: "wait", duration: 350 },
   { type: "out", spans: [{ text: "added 12 packages in 1.4s", cls: "text-bone-faint" }] },
   { type: "out", spans: [] },

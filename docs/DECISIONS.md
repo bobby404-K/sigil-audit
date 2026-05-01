@@ -168,7 +168,7 @@ Curated mock findings live in `mimo/mockFindings.ts`.
 
 ### Why this matters
 
-- **Zero-friction onboarding:** anyone can clone repo and run `npx sigil scan ./examples/vulnerable` immediately
+- **Zero-friction onboarding:** anyone can clone repo and run `npx sigil-audit scan ./examples/vulnerable` immediately
 - **Demo videos:** can be shot deterministically without internet
 - **CI:** unit/integration tests don't burn tokens
 - **Trust:** users can inspect mock data to understand what real output looks like before signing up for a key

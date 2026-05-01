@@ -57,14 +57,14 @@ but untested.
 | 1.3 | MiMo client (real + mock) | `cli/src/mimo/{client,mockFindings}.ts` | `client.chat({...})` works in both modes |
 | 1.4 | Solidity parser wrapper | `cli/src/parsers/solidity.ts` | parses `examples/vulnerable/Reentrancy.sol`, returns LOC + contract names |
 | 1.5 | Chain detection | `cli/src/parsers/chainDetect.ts` | maps file extension → chain |
-| 1.6 | Bin entry + commander setup | `cli/src/bin/sigil.ts`, `cli.ts` | `npx sigil --help` shows commands |
+| 1.6 | Bin entry + commander setup | `cli/src/bin/sigil.ts`, `cli.ts` | `npx sigil-audit --help` shows commands |
 | 1.7 | `scan` command (skeleton) | `cli/src/commands/scan.ts` | accepts path, lists files, doesn't audit yet |
 | 1.8 | Sample vulnerable contracts | `examples/vulnerable/*.sol` | 3 files: Reentrancy, UncheckedTransfer, AccessControl |
 | 1.9 | Smoke test in mock mode | run `tsx src/bin/sigil.ts scan ./examples/vulnerable` | finds 3 files, prints "would audit" |
 
 ### End of D1 demo
 ```
-$ npx sigil scan ./examples/vulnerable
+$ npx sigil-audit scan ./examples/vulnerable
 Found 3 Solidity files (chain: evm).
 Mock mode (no MIMO_API_KEY set).
 Would run 3 passes × 3 files = 9 audits. Stopping here for D1.
@@ -206,7 +206,7 @@ Open URL → see full pretty report in browser.
 
 **Demo video outline (90 sec):**
 1. (0-10s) "Sigil — A sigil for every smart contract. Open source. AI-powered."
-2. (10-30s) `npx sigil scan ./examples/famous-hacks/curve-reentrancy` → terminal lights up with critical finding
+2. (10-30s) `npx sigil-audit scan ./examples/famous-hacks/curve-reentrancy` → terminal lights up with critical finding
 3. (30-50s) `--share` produces URL → open in browser → web report
 4. (50-70s) GitHub Action: open PR → bot comments with summary
 5. (70-90s) "Powered by Xiaomi MiMo. Multi-chain coming. github.com/deranalabs/sigil-audit"

@@ -2,7 +2,7 @@
 
 This directory holds **agent-specific skill wrappers** for the most common
 AI coding tools. Each wrapper is a thin markdown file pointing the host
-agent at `npx sigil scan ./contracts --json`.
+agent at `npx sigil-audit scan ./contracts --json`.
 
 The actual audit logic lives in [`packages/cli`](../packages/cli) — these
 files are just adapters.

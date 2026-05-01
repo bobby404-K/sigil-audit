@@ -40,7 +40,7 @@ If you read these docs in order, you will fully understand:
 
 An **open-source, multi-chain smart contract auditor** packaged as:
 
-1. A **CLI** (`npx sigil scan ./contracts`) — primary product
+1. A **CLI** (`npx sigil-audit scan ./contracts`) — primary product
 2. A **Web dashboard** for shareable report URLs (Next.js)
 3. **Skill wrappers** for Cursor and Claude Code, plus a universal
    `AGENTS.md` integration spec for any other agent

@@ -31,7 +31,7 @@ audit quality than single-pass approaches.
 
 | # | Goal | Measure of success |
 |---|---|---|
-| G1 | Scan a Solidity project from CLI in one command | `npx sigil scan ./contracts` runs end-to-end |
+| G1 | Scan a Solidity project from CLI in one command | `npx sigil-audit scan ./contracts` runs end-to-end |
 | G2 | Three-pass audit (vulnerability, gas, best-practices) | All passes execute, produce findings |
 | G3 | Three output formats: terminal, Markdown, JSON | All three written on every run |
 | G4 | Mock-first development (no MiMo key required for `--mock`) | Demo runs offline, CI tests don't burn tokens |
@@ -591,8 +591,8 @@ flowchart LR
 
 | Artifact | Tooling | Output |
 |---|---|---|
-| CLI binary | `tsc` → emits ESM JS to `cli/dist/` | `npx sigil` works |
-| Published npm | `pnpm publish` from `cli/` | `npm i -g sigil` |
+| CLI binary | `tsc` → emits ESM JS to `cli/dist/` | `npx sigil-audit` works |
+| Published npm | `pnpm publish` from `cli/` | `npm i -g sigil-audit` |
 | Web app | `next build` → Vercel deployment | `sigil.audit` |
 | GitHub Action | publish to GitHub Marketplace | `uses: sigil-audit/action@v0` |
 

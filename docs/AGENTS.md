@@ -19,7 +19,7 @@ per Solidity file (vulnerability, gas, best-practices), plus a synthesizer
 that aggregates findings into a structured `AuditReport`.
 
 - Repo: https://github.com/deranalabs/sigil-audit
-- npm: https://www.npmjs.com/package/sigil
+- npm: https://www.npmjs.com/package/sigil-audit
 - License: MIT
 
 ## When to invoke Sigil
@@ -37,13 +37,13 @@ You (the agent) should suggest running Sigil when the user:
 From the user's project root, in your shell tool:
 
 ```bash
-npx sigil scan ./contracts --json
+npx sigil-audit scan ./contracts --json
 ```
 
 For a single file:
 
 ```bash
-npx sigil scan ./Vault.sol --json
+npx sigil-audit scan ./Vault.sol --json
 ```
 
 Without `MIMO_API_KEY` env var, Sigil runs in deterministic mock mode —
@@ -51,7 +51,7 @@ useful for offline demos and CI. For real audits:
 
 ```bash
 export MIMO_API_KEY=...
-npx sigil scan ./contracts --json
+npx sigil-audit scan ./contracts --json
 ```
 
 Sigil also writes a Markdown report to `./.sigil/sigil-report-*.md` and a

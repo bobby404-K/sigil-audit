@@ -3,7 +3,7 @@
 > **A sigil for every smart contract.**
 > AI-powered smart contract auditor. Open source.
 
-[![npm version](https://img.shields.io/npm/v/sigil.svg)](https://www.npmjs.com/package/sigil)
+[![npm version](https://img.shields.io/npm/v/sigil-audit.svg)](https://www.npmjs.com/package/sigil-audit)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![Powered by Xiaomi MiMo](https://img.shields.io/badge/Powered%20by-Xiaomi%20MiMo-orange)](https://mimo.xiaomi.com/)
 
@@ -21,13 +21,13 @@ in seconds, not weeks.
 ## Install
 
 ```bash
-npm i -g sigil      # or: pnpm add -g sigil
+npm i -g sigil-audit      # or: pnpm add -g sigil-audit
 ```
 
 Or run without installing:
 
 ```bash
-npx sigil scan ./contracts
+npx sigil-audit scan ./contracts
 ```
 
 ## Quick try

@@ -18,10 +18,10 @@ per file, plus a synthesizer that aggregates findings.
 ## Invocation
 
 ```bash
-npx sigil scan ./contracts --json
+npx sigil-audit scan ./contracts --json
 ```
 
-For specific files: `npx sigil scan ./Vault.sol --json`.
+For specific files: `npx sigil-audit scan ./Vault.sol --json`.
 
 Mock mode auto-activates without `MIMO_API_KEY` (good for demos, CI). Set
 the key for real audits.
@@ -35,7 +35,7 @@ If your project supports custom slash commands, add to `.claude/commands/audit.m
 description: Run Sigil audit on the contracts directory
 ---
 
-Run `npx sigil scan ./contracts --json`. Parse the AuditReport JSON output.
+Run `npx sigil-audit scan ./contracts --json`. Parse the AuditReport JSON output.
 
 Show:
 1. Summary (severity counts: ◆ critical / ⚠ high / ▲ medium / ○ low / · info)

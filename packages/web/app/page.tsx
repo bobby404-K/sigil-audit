@@ -70,7 +70,7 @@ export default function Landing() {
 
               {/* compact install steps */}
               <div className="space-y-3 max-w-md">
-                <CompactInstallStep number={1} title="Install" code="npm i -g sigil" />
+                <CompactInstallStep number={1} title="Install" code="npm i -g sigil-audit" />
                 <CompactInstallStep number={2} title="Scan" code="sigil scan ./contracts" />
               </div>
             </div>

@@ -24,13 +24,13 @@ Suggest running Sigil when:
 Run from the project root:
 
 ```bash
-npx sigil scan ./contracts --json
+npx sigil-audit scan ./contracts --json
 ```
 
 For a single file:
 
 ```bash
-npx sigil scan ./path/to/Vault.sol --json
+npx sigil-audit scan ./path/to/Vault.sol --json
 ```
 
 Without an `MIMO_API_KEY` env var, Sigil falls back to deterministic mock mode
@@ -38,7 +38,7 @@ Without an `MIMO_API_KEY` env var, Sigil falls back to deterministic mock mode
 
 ```bash
 export MIMO_API_KEY=...
-npx sigil scan ./contracts --json
+npx sigil-audit scan ./contracts --json
 ```
 
 ## Output format
@@ -81,4 +81,4 @@ Keep severity-aware tone: if there are criticals, emphasize urgency
   pair AI audits with manual review and formal verification before production.
 - Repo: https://github.com/deranalabs/sigil-audit
 - Docs: https://github.com/deranalabs/sigil-audit/tree/main/docs
-- npm: https://www.npmjs.com/package/sigil
+- npm: https://www.npmjs.com/package/sigil-audit

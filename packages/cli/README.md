@@ -3,7 +3,7 @@
 > **A sigil for every smart contract.**
 > AI-powered multi-agent smart contract auditor. Powered by [Xiaomi MiMo](https://mimo.xiaomi.com/).
 
-[![npm version](https://img.shields.io/npm/v/sigil.svg)](https://www.npmjs.com/package/sigil)
+[![npm version](https://img.shields.io/npm/v/sigil-audit.svg)](https://www.npmjs.com/package/sigil-audit)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 
 Sigil runs **three specialized reasoning agents per file** — vulnerability,
@@ -17,15 +17,15 @@ a structured report. Triage your contracts in seconds, not weeks.
 ## Install
 
 ```bash
-npm i -g sigil
+npm i -g sigil-audit
 # or
-pnpm add -g sigil
+pnpm add -g sigil-audit
 ```
 
 Or run without installing:
 
 ```bash
-npx sigil scan ./contracts
+npx sigil-audit scan ./contracts
 ```
 
 ## Usage
