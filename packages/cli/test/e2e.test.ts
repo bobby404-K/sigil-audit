@@ -172,3 +172,38 @@ test("subset passes — --passes vulnerability runs only that pass", async () =>
   // Only vulnerability findings should show up; floating pragma (best-practices) skipped.
   assert.equal(report.summary.low, 0, "low (floating pragma) should not appear when only running vuln pass");
 });
+
+test("parseFindings — handles bare code fences and inverted endLine", async () => {
+  const files = await findSolidityFiles(EXAMPLES_DIR);
+  const targetFile = files[0]!;
+  const mockClient = new MimoClient({ mock: true });
+  mockClient.chat = async () => ({
+    content: [
+      "```",
+      JSON.stringify({
+        findings: [
+          {
+            severity: "high",
+            category: "vulnerability",
+            title: "Fence and range test",
+            description: "Verifies bare fences and inverted endLine handling.",
+            line: 5,
+            endLine: 2,
+          },
+        ],
+      }),
+      "```",
+    ].join("\n"),
+    model: "mock",
+    usage: { promptTokens: 10, completionTokens: 10, totalTokens: 20 },
+  });
+
+  const auditor = new Auditor({ client: mockClient, passes: ["vulnerability"] });
+  const report = await auditor.auditFiles([targetFile], "edge-case");
+
+  assert.equal(report.findings.length, 1);
+  const finding = report.findings[0]!;
+  assert.equal(finding.line, 5);
+  assert.equal(finding.endLine, 5);
+  assert.ok(finding.codeSnippet && finding.codeSnippet.length > 0);
+});

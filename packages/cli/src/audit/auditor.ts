@@ -127,8 +127,8 @@ export class Auditor {
 function parseFindings(json: string, filePath: string, source: string): Finding[] {
   let raw: unknown;
   try {
-    // strip optional ```json fences if a model emits them despite instructions
-    const cleaned = json.trim().replace(/^```json\s*|```$/g, "").trim();
+    // strip optional ``` or ```json fences if a model emits them despite instructions
+    const cleaned = json.trim().replace(/^```(?:json)?\s*|\s*```$/gi, "").trim();
     raw = JSON.parse(cleaned);
   } catch {
     return [];
@@ -145,7 +145,7 @@ function parseFindings(json: string, filePath: string, source: string): Finding[
     .map((f) => {
       const line = clampLine(toNumber(f.line) ?? 1, sourceLines.length);
       const endLine = f.endLine
-        ? clampLine(toNumber(f.endLine) ?? line, sourceLines.length)
+        ? Math.max(line, clampLine(toNumber(f.endLine) ?? line, sourceLines.length))
         : undefined;
 
       return {
@@ -167,7 +167,7 @@ function parseFindings(json: string, filePath: string, source: string): Finding[
 }
 
 function toNumber(v: unknown): number | undefined {
-  if (typeof v === "number") return v;
+  if (typeof v === "number") return Number.isFinite(v) ? Math.trunc(v) : undefined;
   if (typeof v === "string") {
     const n = parseInt(v, 10);
     return Number.isNaN(n) ? undefined : n;
